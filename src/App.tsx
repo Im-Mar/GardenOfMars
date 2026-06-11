@@ -20,12 +20,56 @@ function App() {
   const [loading, setLoading] = useState(true);
   const searchResults = search
   ? vaultIndex
-      .filter((item) =>
-        item.name
-          .toLowerCase()
-          .includes(search.toLowerCase())
+      .map((item) => {
+        const name = item.name.toLowerCase();
+        const query = search.toLowerCase();
+
+        let score = 0;
+
+
+        // Exact match
+        if (name === query) {
+          score = 100;
+        }
+
+        // Starts with query
+        else if (name.startsWith(query)) {
+          score = 75;
+        }
+
+        // Contains query
+        else if (name.includes(query)) {
+          score = 50;
+        }
+
+        // No match
+        else {
+          return null;
+        }
+
+
+        // Prefer markdown files
+        if (name.endsWith(".md")) {
+          score += 25;
+        }
+
+
+        return {
+          item,
+          score,
+        };
+      })
+      .filter(Boolean)
+      .sort(
+        (a, b) =>
+          b!.score - a!.score
       )
       .slice(0, 50)
+      .map(
+        (result) =>
+          result!.item
+      )
+
   : [];
 
   // ===============================
@@ -263,11 +307,26 @@ function App() {
               }
             }}
           >
-            {item.type === "folder"
-              ? "📁"
-              : "📄"}{" "}
+            {
+  item.type === "folder"
+    ? "📂"
+    : item.name.endsWith(".md")
+      ? "📖"
+      : item.name.endsWith(".png") ||
+        item.name.endsWith(".jpg") ||
+        item.name.endsWith(".jpeg")
+      ? "🖼️"
+      : item.name.endsWith(".xlsx")
+      ? "📊"
+      : "📄"
+}
 
             {item.name}
+            <div className="search-path">
+  {item.path
+    .replace(vault ?? "", "")
+    .replaceAll("\\", " / ")}
+</div>
           </div>
         ))
       }

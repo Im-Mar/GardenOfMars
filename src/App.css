@@ -479,3 +479,14 @@ body {
 
   font-size: 0.8rem;
 }
+.search-path {
+  font-size: 0.75rem;
+
+  color: #777;
+
+  margin-left: 1.5rem;
+
+  margin-top: 3px;
+
+  word-break: break-word;
+}
