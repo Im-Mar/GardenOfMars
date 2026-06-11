@@ -1,10 +1,13 @@
 import { useState } from "react";
+import ReactMarkdown from "react-markdown";
 import "./App.css";
 
 type VaultItem = {
   name: string;
   path: string;
   type: "file" | "folder";
+  children?: VaultItem[];
+  expanded?: boolean;
 };
 
 function App() {
@@ -17,14 +20,54 @@ function App() {
     const selected = await window.gardenOfMars.openVault();
 
     if (selected) {
-      setVault(selected);
-
       const files = await window.gardenOfMars.readDirectory(selected);
 
+      setVault(selected);
       setContents(files);
       setSelectedFile(null);
       setFileText("");
     }
+  }
+
+  async function toggleFolder(folder: VaultItem) {
+    const updateItems = async (
+      items: VaultItem[]
+    ): Promise<VaultItem[]> => {
+      const result: VaultItem[] = [];
+
+      for (const item of items) {
+        if (item.path === folder.path) {
+          if (!item.expanded) {
+            const children =
+              item.children ??
+              await window.gardenOfMars.readDirectory(item.path);
+
+            result.push({
+              ...item,
+              expanded: true,
+              children,
+            });
+          } else {
+            result.push({
+              ...item,
+              expanded: false,
+            });
+          }
+        } else {
+          result.push({
+            ...item,
+            children: item.children
+              ? await updateItems(item.children)
+              : undefined,
+          });
+        }
+      }
+
+      return result;
+    };
+
+    const updated = await updateItems(contents);
+    setContents(updated);
   }
 
   async function openFile(item: VaultItem) {
@@ -36,9 +79,37 @@ function App() {
     setFileText(text);
   }
 
+  function renderItems(items: VaultItem[], depth = 0) {
+    return items.map((item) => (
+      <div key={item.path}>
+        <div
+          className="vault-item"
+          style={{ paddingLeft: `${depth * 20}px` }}
+          onClick={() => {
+            if (item.type === "folder") {
+              toggleFolder(item);
+            } else {
+              openFile(item);
+            }
+          }}
+        >
+          {item.type === "folder"
+            ? item.expanded
+              ? "▼"
+              : "▶"
+            : "📄"}{" "}
+          {item.name}
+        </div>
+
+        {item.expanded &&
+          item.children &&
+          renderItems(item.children, depth + 1)}
+      </div>
+    ));
+  }
+
   return (
     <div className="app">
-
       <header className="header">
         <h1>GARDEN OF MARS</h1>
         <h2>The World Engine</h2>
@@ -49,24 +120,11 @@ function App() {
           Open Vault
         </button>
 
-        {vault && (
-          <p className="vault-path">
-            {vault}
-          </p>
-        )}
+        {vault && <p className="vault-path">{vault}</p>}
 
         <div className="vault-contents">
           <h3>VAULT</h3>
-
-          {contents.map((item) => (
-            <div
-              key={item.path}
-              className="vault-item"
-              onClick={() => openFile(item)}
-            >
-              {item.type === "folder" ? "📁" : "📄"} {item.name}
-            </div>
-          ))}
+          {renderItems(contents)}
         </div>
       </aside>
 
@@ -75,9 +133,11 @@ function App() {
           <>
             <h2>{selectedFile}</h2>
 
-            <pre>
-              {fileText}
-            </pre>
+            <div className="markdown-content">
+              <ReactMarkdown>
+                {fileText}
+              </ReactMarkdown>
+            </div>
           </>
         ) : (
           <div className="empty-reader">
@@ -87,9 +147,8 @@ function App() {
       </main>
 
       <footer className="footer">
-        Garden of Mars v0.1.1 — The First Workspace
+        Garden of Mars v0.3.0 — The First Codex
       </footer>
-
     </div>
   );
 }
