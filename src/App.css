@@ -471,14 +471,31 @@ body {
 
   transition: all 0.2s ease;
 }
+/* ==============================
+   The Weave
+============================== */
 
-.weave-link:hover {
+.weave-link {
   color: #d4af37;
 
-  text-shadow:
-    0 0 10px #d4af37;
+  cursor: pointer;
 
-  text-decoration: underline;
+  font-weight: bold;
+
+  transition: all 0.2s ease;
+
+  text-decoration: none;
+}
+
+
+.weave-link:hover {
+
+  color: #fff2b2;
+
+  text-shadow:
+    0 0 10px #d4af37,
+    0 0 20px #d4af37;
+
 }
 /* ==============================
    Footer

@@ -123,21 +123,30 @@ ipcMain.handle("read-file", async (_event, filePath) => {
   return await fs.readFile(filePath, "utf8");
 });
 ipcMain.handle("scan-vault", async (_event, directoryPath) => {
+
   const results = [];
 
+
   async function scan(folder) {
+
     const entries = await fs.readdir(folder, {
       withFileTypes: true,
     });
 
+
     for (const entry of entries) {
 
-      // Ignore Obsidian's internal files
+      // Ignore Obsidian internals
       if (entry.name === ".obsidian") {
         continue;
       }
 
-      const fullPath = path.join(folder, entry.name);
+
+      const fullPath = path.join(
+        folder,
+        entry.name
+      );
+
 
       const item = {
         name: entry.name,
@@ -145,19 +154,80 @@ ipcMain.handle("scan-vault", async (_event, directoryPath) => {
         type: entry.isDirectory()
           ? "folder"
           : "file",
+
+        links: [],
       };
+
+
+      // If this is a markdown file,
+      // read its ancient texts
+      if (
+        entry.isFile() &&
+        entry.name.endsWith(".md")
+      ) {
+
+        try {
+
+          const content =
+            await fs.readFile(
+              fullPath,
+              "utf8"
+            );
+
+
+          const matches =
+            [
+              ...content.matchAll(
+                /\[\[(.*?)\]\]/g
+              ),
+            ];
+
+
+          item.links =
+            matches.map(
+              (match) => match[1]
+            );
+
+        } catch (error) {
+
+          console.warn(
+            "The Archivist could not read:",
+            fullPath,
+            error
+          );
+
+        }
+
+      }
+
 
       results.push(item);
 
+
+      // Continue exploring folders
       if (entry.isDirectory()) {
+
         await scan(fullPath);
+
       }
+
     }
+
   }
+
 
   await scan(directoryPath);
 
+
+  console.log(
+    "🌌 The Archivist mapped",
+    results.length,
+    "celestial objects"
+  );
+
+
   return results;
+
 });
 
 // ===============================

@@ -4,6 +4,8 @@ type VaultItem = {
   name: string;
   path: string;
   type: "file" | "folder";
+
+  links?: string[];
 };
 
 declare global {

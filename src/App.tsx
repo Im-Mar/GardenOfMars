@@ -1,12 +1,14 @@
 import { useState, useEffect } from "react";
-
-import WeaveLink from "./components/WeaveLink";
+import MarkdownRenderer from "./components/MarkdownRenderer";
 import "./App.css";
 
 type VaultItem = {
   name: string;
   path: string;
   type: "file" | "folder";
+
+  links?: string[];
+
   children?: VaultItem[];
   expanded?: boolean;
 };
@@ -208,64 +210,93 @@ function App() {
 
 async function followThread(name: string) {
 
-  const target =
-    vaultIndex.find((item) => {
+  console.log(
+    "🌌 The Weave seeks:",
+    name
+  );
 
-      const fileName =
-        item.name.replace(".md", "");
+  const normalizedSearch =
+    name
+      .replace(".md", "")
+      .trim()
+      .toLowerCase();
 
-      return (
-        item.type === "file" &&
-        fileName.toLowerCase() ===
-          name.toLowerCase()
-      );
-    });
+
+  const target = vaultIndex.find((item) => {
+
+    if (item.type !== "file") {
+      return false;
+    }
+
+
+    const normalizedFileName =
+      item.name
+        .replace(".md", "")
+        .trim()
+        .toLowerCase();
+
+
+    return normalizedFileName === normalizedSearch;
+
+  });
 
 
   if (target) {
 
     console.log(
-      "The Door opens:",
-      target.path
+      "🚪 The Door opens:",
+      {
+        name: target.name,
+        path: target.path,
+      }
     );
 
-    await openFile(target);
+
+    try {
+
+      await openFile(target);
+
+      console.log(
+        "📖 The Codex reveals:",
+        target.name
+      );
+
+    } catch (error) {
+
+      console.error(
+        "🔥 The Door failed to open:",
+        error
+      );
+
+    }
 
   } else {
 
     console.warn(
-      "The Weave cannot find:",
+      "❌ The Weave cannot find:",
       name
     );
 
+
+    console.log(
+      "Closest matches:",
+      vaultIndex
+        .filter(item =>
+          item.type === "file" &&
+          item.name
+            .toLowerCase()
+            .includes(
+              normalizedSearch
+            )
+        )
+        .slice(0, 10)
+        .map(item => item.name)
+    );
+
   }
+
 }
 
-// ===============================
-// The Weave
-// ===============================
-
-function renderWeave(text: string) {
-  const parts = text.split(/(\[\[.*?\]\])/g);
-
-  return parts.map((part, index) => {
-    const match = part.match(/\[\[(.*?)\]\]/);
-
-    if (match) {
-      return (
-        <WeaveLink
-          key={index}
-          text={match[1]}
-          onOpen={(name) => {
-  followThread(name);
-}}
-        />
-      );
-    }
-
-    return part;
-  });
-}
   // ===============================
   // Vault Tree Renderer
   // ===============================
@@ -419,7 +450,10 @@ function renderWeave(text: string) {
               </h2>
 
               <div className="markdown-content">
-  {renderWeave(fileText)}
+  <MarkdownRenderer
+    content={fileText}
+    followThread={followThread}
+  />
 </div>
             </>
           ) : (
@@ -436,7 +470,7 @@ function renderWeave(text: string) {
       </main>
 
       <footer className="footer">
-        Garden of Mars v0.4.0 — The Archivist Awakens
+        Garden of Mars v0.5.4 — The Weave
       </footer>
 
     </div>
