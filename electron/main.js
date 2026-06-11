@@ -127,14 +127,81 @@ ipcMain.handle("scan-vault", async (_event, directoryPath) => {
   const results = [];
 
 
+  // ===============================
+  // Extract Weave Threads
+  // ===============================
+
+  function extractLinks(text) {
+
+  const matches =
+    [...text.matchAll(/\[\[(.*?)\]\]/g)];
+
+
+  if (matches.length === 0) {
+    return [];
+  }
+
+
+  return matches
+    .map((match) => {
+
+      let link = match[1].trim();
+
+
+      // ===============================
+      // Obsidian Alias
+      //
+      // [[Weapons|weapon]]
+      // becomes "Weapons"
+      // ===============================
+
+      if (link.includes("|")) {
+
+        link =
+          link.split("|")[0];
+
+      }
+
+
+      // ===============================
+      // Obsidian Heading
+      //
+      // [[Wizard#Spellcasting]]
+      // becomes "Wizard"
+      // ===============================
+
+      if (link.includes("#")) {
+
+        link =
+          link.split("#")[0];
+
+      }
+
+
+      return link.trim();
+
+    })
+
+
+    // Remove empty links
+    .filter(link => link.length > 0);
+
+}
+
+  // ===============================
+  // Walk the Universe
+  // ===============================
+
   async function scan(folder) {
 
-    const entries = await fs.readdir(folder, {
-      withFileTypes: true,
-    });
+    const entries =
+      await fs.readdir(folder, {
+        withFileTypes: true,
+      });
 
 
     for (const entry of entries) {
+
 
       // Ignore Obsidian internals
       if (entry.name === ".obsidian") {
@@ -142,25 +209,29 @@ ipcMain.handle("scan-vault", async (_event, directoryPath) => {
       }
 
 
-      const fullPath = path.join(
-        folder,
-        entry.name
-      );
+      const fullPath =
+        path.join(folder, entry.name);
 
 
       const item = {
+
         name: entry.name,
+
         path: fullPath,
+
         type: entry.isDirectory()
           ? "folder"
           : "file",
 
         links: [],
+
       };
 
 
-      // If this is a markdown file,
-      // read its ancient texts
+      // ===============================
+      // Read Markdown Threads
+      // ===============================
+
       if (
         entry.isFile() &&
         entry.name.endsWith(".md")
@@ -168,33 +239,26 @@ ipcMain.handle("scan-vault", async (_event, directoryPath) => {
 
         try {
 
-          const content =
+          const text =
             await fs.readFile(
               fullPath,
               "utf8"
             );
 
 
-          const matches =
-            [
-              ...content.matchAll(
-                /\[\[(.*?)\]\]/g
-              ),
-            ];
-
-
           item.links =
-            matches.map(
-              (match) => match[1]
-            );
+            extractLinks(text);
+
 
         } catch (error) {
 
+
           console.warn(
-            "The Archivist could not read:",
+            "The Archivist failed to read:",
             fullPath,
             error
           );
+
 
         }
 
@@ -204,7 +268,7 @@ ipcMain.handle("scan-vault", async (_event, directoryPath) => {
       results.push(item);
 
 
-      // Continue exploring folders
+      // Continue through folders
       if (entry.isDirectory()) {
 
         await scan(fullPath);
@@ -222,14 +286,13 @@ ipcMain.handle("scan-vault", async (_event, directoryPath) => {
   console.log(
     "🌌 The Archivist mapped",
     results.length,
-    "celestial objects"
+    "stars and their threads."
   );
 
 
   return results;
 
 });
-
 // ===============================
 // Settings IPC
 // ===============================

@@ -526,3 +526,17 @@ body {
 
   word-break: break-word;
 }
+.archivist-status {
+
+  margin-top: 10px;
+
+  color: #d4af37;
+
+  font-size: 0.85rem;
+
+  font-style: italic;
+
+  text-shadow:
+    0 0 8px #5c4812;
+
+}

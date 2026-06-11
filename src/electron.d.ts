@@ -2,9 +2,12 @@ export {};
 
 type VaultItem = {
   name: string;
+
   path: string;
+
   type: "file" | "folder";
 
+  // The Weave threads this star touches
   links?: string[];
 };
 
@@ -18,13 +21,7 @@ declare global {
       ) => Promise<VaultItem[]>;
 scanVault: (
   path: string
-) => Promise<
-  {
-    name: string;
-    path: string;
-    type: "file" | "folder";
-  }[]
->;
+) => Promise<VaultItem[]>;
       readFile: (
         path: string
       ) => Promise<string>;
