@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import "./App.css";
 
@@ -15,76 +15,149 @@ function App() {
   const [contents, setContents] = useState<VaultItem[]>([]);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [fileText, setFileText] = useState("");
+  const [loading, setLoading] = useState(true);
+
+
+  // ===============================
+  // Vault Loading
+  // ===============================
+
+  async function loadVault(path: string) {
+    const files =
+      await window.gardenOfMars.readDirectory(path);
+
+    setVault(path);
+    setContents(files);
+    setSelectedFile(null);
+    setFileText("");
+  }
+
 
   async function openVault() {
-    const selected = await window.gardenOfMars.openVault();
+    const selected =
+      await window.gardenOfMars.openVault();
 
     if (selected) {
-      const files = await window.gardenOfMars.readDirectory(selected);
+      await loadVault(selected);
 
-      setVault(selected);
-      setContents(files);
-      setSelectedFile(null);
-      setFileText("");
+      await window.gardenOfMars.saveSetting(
+        "lastVault",
+        selected
+      );
     }
   }
+
+
+  // ===============================
+  // Restore previous world
+  // ===============================
+
+  useEffect(() => {
+    async function restoreVault() {
+      const lastVault =
+        await window.gardenOfMars.getSetting(
+          "lastVault"
+        );
+
+      if (lastVault) {
+        await loadVault(lastVault);
+      }
+
+      setLoading(false);
+    }
+
+    restoreVault();
+  }, []);
+
+
+  // ===============================
+  // Folder Expansion
+  // ===============================
 
   async function toggleFolder(folder: VaultItem) {
     const updateItems = async (
       items: VaultItem[]
     ): Promise<VaultItem[]> => {
+
       const result: VaultItem[] = [];
 
       for (const item of items) {
         if (item.path === folder.path) {
+
           if (!item.expanded) {
+
             const children =
               item.children ??
-              await window.gardenOfMars.readDirectory(item.path);
+              await window.gardenOfMars
+                .readDirectory(item.path);
 
             result.push({
               ...item,
               expanded: true,
               children,
             });
+
           } else {
+
             result.push({
               ...item,
               expanded: false,
             });
+
           }
+
         } else {
+
           result.push({
             ...item,
             children: item.children
               ? await updateItems(item.children)
               : undefined,
           });
+
         }
       }
 
       return result;
     };
 
-    const updated = await updateItems(contents);
-    setContents(updated);
+    setContents(
+      await updateItems(contents)
+    );
   }
+
+
+  // ===============================
+  // File Reading
+  // ===============================
 
   async function openFile(item: VaultItem) {
     if (item.type !== "file") return;
 
-    const text = await window.gardenOfMars.readFile(item.path);
+    const text =
+      await window.gardenOfMars.readFile(item.path);
 
     setSelectedFile(item.name);
     setFileText(text);
   }
 
-  function renderItems(items: VaultItem[], depth = 0) {
+
+  // ===============================
+  // Vault Tree Renderer
+  // ===============================
+
+  function renderItems(
+    items: VaultItem[],
+    depth = 0
+  ) {
     return items.map((item) => (
       <div key={item.path}>
+
         <div
           className="vault-item"
-          style={{ paddingLeft: `${depth * 20}px` }}
+          style={{
+            paddingLeft: `${depth * 20}px`
+          }}
           onClick={() => {
             if (item.type === "folder") {
               toggleFolder(item);
@@ -93,62 +166,117 @@ function App() {
             }
           }}
         >
-          {item.type === "folder"
+
+          {
+            item.type === "folder"
             ? item.expanded
               ? "▼"
               : "▶"
-            : "📄"}{" "}
+            : "📄"
+          }{" "}
+
           {item.name}
+
         </div>
 
-        {item.expanded &&
+        {
+          item.expanded &&
           item.children &&
-          renderItems(item.children, depth + 1)}
+          renderItems(
+            item.children,
+            depth + 1
+          )
+        }
+
       </div>
     ));
   }
 
+
   return (
     <div className="app">
+
       <header className="header">
         <h1>GARDEN OF MARS</h1>
         <h2>The World Engine</h2>
       </header>
 
+
       <aside className="sidebar">
-        <button className="vault-button" onClick={openVault}>
+
+        <button
+          className="vault-button"
+          onClick={openVault}
+        >
           Open Vault
         </button>
 
-        {vault && <p className="vault-path">{vault}</p>}
+
+        {
+          loading ? (
+            <p className="vault-path">
+              Searching the stars...
+            </p>
+          ) : vault ? (
+            <p className="vault-path">
+              {vault}
+            </p>
+          ) : (
+            <p className="vault-path">
+              No world selected.
+            </p>
+          )
+        }
+
 
         <div className="vault-contents">
+
           <h3>VAULT</h3>
-          {renderItems(contents)}
+
+          {
+            renderItems(contents)
+          }
+
         </div>
+
       </aside>
 
-      <main className="reader">
-        {selectedFile ? (
-          <>
-            <h2>{selectedFile}</h2>
 
-            <div className="markdown-content">
-              <ReactMarkdown>
-                {fileText}
-              </ReactMarkdown>
+      <main className="reader">
+
+        {
+          selectedFile ? (
+            <>
+              <h2>
+                {selectedFile}
+              </h2>
+
+              <div className="markdown-content">
+                <ReactMarkdown>
+                  {fileText}
+                </ReactMarkdown>
+              </div>
+            </>
+          ) : (
+            <div className="empty-reader">
+
+              {
+                loading
+                ? "Awakening the World Engine..."
+                : "Select a page to begin reading your universe."
+              }
+
             </div>
-          </>
-        ) : (
-          <div className="empty-reader">
-            Select a file to begin reading your universe.
-          </div>
-        )}
+          )
+        }
+
       </main>
 
+
       <footer className="footer">
-        Garden of Mars v0.3.0 — The First Codex
+        Garden of Mars v0.3.1 — Memory of the World
       </footer>
+
     </div>
   );
 }

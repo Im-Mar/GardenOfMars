@@ -6,6 +6,38 @@ import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// ===============================
+// Settings System
+// ===============================
+
+const settingsPath = () =>
+  path.join(app.getPath("userData"), "settings.json");
+
+async function loadSettings() {
+  try {
+    const data = await fs.readFile(settingsPath(), "utf8");
+    return JSON.parse(data);
+  } catch {
+    return {};
+  }
+}
+
+async function saveSetting(key, value) {
+  const settings = await loadSettings();
+
+  settings[key] = value;
+
+  await fs.writeFile(
+    settingsPath(),
+    JSON.stringify(settings, null, 2)
+  );
+}
+
+
+// ===============================
+// Window
+// ===============================
+
 function createWindow() {
   const window = new BrowserWindow({
     title: "Garden of Mars",
@@ -24,6 +56,11 @@ function createWindow() {
   window.loadURL("http://localhost:5173");
 }
 
+
+// ===============================
+// App Lifecycle
+// ===============================
+
 app.whenReady().then(() => {
   createWindow();
 
@@ -34,6 +71,7 @@ app.whenReady().then(() => {
   });
 });
 
+
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") {
     app.quit();
@@ -41,7 +79,10 @@ app.on("window-all-closed", () => {
 });
 
 
-// Open vault dialog
+// ===============================
+// Vault Functions
+// ===============================
+
 ipcMain.handle("open-vault", async () => {
   const result = await dialog.showOpenDialog({
     properties: ["openDirectory"],
@@ -56,7 +97,6 @@ ipcMain.handle("open-vault", async () => {
 });
 
 
-// Read folder contents
 ipcMain.handle("read-directory", async (_event, directoryPath) => {
   const entries = await fs.readdir(directoryPath, {
     withFileTypes: true,
@@ -79,7 +119,22 @@ ipcMain.handle("read-directory", async (_event, directoryPath) => {
 });
 
 
-// Read a file
 ipcMain.handle("read-file", async (_event, filePath) => {
   return await fs.readFile(filePath, "utf8");
+});
+
+
+// ===============================
+// Settings IPC
+// ===============================
+
+ipcMain.handle("save-setting", async (_event, key, value) => {
+  await saveSetting(key, value);
+});
+
+
+ipcMain.handle("get-setting", async (_event, key) => {
+  const settings = await loadSettings();
+
+  return settings[key];
 });

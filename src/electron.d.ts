@@ -18,6 +18,14 @@ declare global {
       readFile: (
         path: string
       ) => Promise<string>;
+      saveSetting: (
+  key: string,
+  value: string
+) => Promise<void>;
+
+getSetting: (
+  key: string
+) => Promise<string | null>;
     };
   }
 }
