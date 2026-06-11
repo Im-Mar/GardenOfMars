@@ -18,6 +18,15 @@ function App() {
   const [fileText, setFileText] = useState("");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const searchResults = search
+  ? vaultIndex
+      .filter((item) =>
+        item.name
+          .toLowerCase()
+          .includes(search.toLowerCase())
+      )
+      .slice(0, 50)
+  : [];
 
   // ===============================
   // Vault Loading + Archivist
@@ -237,7 +246,35 @@ function App() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+{
+  searchResults.length > 0 && (
+    <div className="search-results">
 
+      <h3>SEARCH RESULTS</h3>
+
+      {
+        searchResults.map((item) => (
+          <div
+            key={item.path}
+            className="vault-item"
+            onClick={() => {
+              if (item.type === "file") {
+                openFile(item);
+              }
+            }}
+          >
+            {item.type === "folder"
+              ? "📁"
+              : "📄"}{" "}
+
+            {item.name}
+          </div>
+        ))
+      }
+
+    </div>
+  )
+}
         <div className="vault-contents">
           <h3>VAULT</h3>
 
