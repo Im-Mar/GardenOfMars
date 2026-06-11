@@ -13,25 +13,38 @@ type VaultItem = {
 function App() {
   const [vault, setVault] = useState<string | null>(null);
   const [contents, setContents] = useState<VaultItem[]>([]);
+  const [vaultIndex, setVaultIndex] = useState<VaultItem[]>([]);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [fileText, setFileText] = useState("");
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
 
-
   // ===============================
-  // Vault Loading
+  // Vault Loading + Archivist
   // ===============================
 
   async function loadVault(path: string) {
-    const files =
-      await window.gardenOfMars.readDirectory(path);
+    const files = await window.gardenOfMars.readDirectory(path);
 
     setVault(path);
     setContents(files);
+
+    // Wake the Archivist in the background
+    window.gardenOfMars
+      .scanVault(path)
+      .then((index) => {
+        setVaultIndex(index);
+
+        console.log(
+          "Archivist indexed:",
+          index.length,
+          "items"
+        );
+      });
+
     setSelectedFile(null);
     setFileText("");
   }
-
 
   async function openVault() {
     const selected =
@@ -46,7 +59,6 @@ function App() {
       );
     }
   }
-
 
   // ===============================
   // Restore previous world
@@ -69,7 +81,6 @@ function App() {
     restoreVault();
   }, []);
 
-
   // ===============================
   // Folder Expansion
   // ===============================
@@ -88,8 +99,7 @@ function App() {
 
             const children =
               item.children ??
-              await window.gardenOfMars
-                .readDirectory(item.path);
+              await window.gardenOfMars.readDirectory(item.path);
 
             result.push({
               ...item,
@@ -121,11 +131,8 @@ function App() {
       return result;
     };
 
-    setContents(
-      await updateItems(contents)
-    );
+    setContents(await updateItems(contents));
   }
-
 
   // ===============================
   // File Reading
@@ -140,7 +147,6 @@ function App() {
     setSelectedFile(item.name);
     setFileText(text);
   }
-
 
   // ===============================
   // Vault Tree Renderer
@@ -166,13 +172,12 @@ function App() {
             }
           }}
         >
-
           {
             item.type === "folder"
-            ? item.expanded
-              ? "▼"
-              : "▶"
-            : "📄"
+              ? item.expanded
+                ? "▼"
+                : "▶"
+              : "📄"
           }{" "}
 
           {item.name}
@@ -192,7 +197,6 @@ function App() {
     ));
   }
 
-
   return (
     <div className="app">
 
@@ -200,7 +204,6 @@ function App() {
         <h1>GARDEN OF MARS</h1>
         <h2>The World Engine</h2>
       </header>
-
 
       <aside className="sidebar">
 
@@ -210,7 +213,6 @@ function App() {
         >
           Open Vault
         </button>
-
 
         {
           loading ? (
@@ -228,19 +230,22 @@ function App() {
           )
         }
 
+        <input
+          className="search-bar"
+          type="text"
+          placeholder="🔎 Search the universe..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
 
         <div className="vault-contents">
-
           <h3>VAULT</h3>
 
-          {
-            renderItems(contents)
-          }
+          {renderItems(contents)}
 
         </div>
 
       </aside>
-
 
       <main className="reader">
 
@@ -259,22 +264,19 @@ function App() {
             </>
           ) : (
             <div className="empty-reader">
-
               {
                 loading
-                ? "Awakening the World Engine..."
-                : "Select a page to begin reading your universe."
+                  ? "Awakening the World Engine..."
+                  : "Select a page to begin reading your universe."
               }
-
             </div>
           )
         }
 
       </main>
 
-
       <footer className="footer">
-        Garden of Mars v0.3.1 — Memory of the World
+        Garden of Mars v0.4.0 — The Archivist Awakens
       </footer>
 
     </div>

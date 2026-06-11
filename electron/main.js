@@ -122,7 +122,43 @@ ipcMain.handle("read-directory", async (_event, directoryPath) => {
 ipcMain.handle("read-file", async (_event, filePath) => {
   return await fs.readFile(filePath, "utf8");
 });
+ipcMain.handle("scan-vault", async (_event, directoryPath) => {
+  const results = [];
 
+  async function scan(folder) {
+    const entries = await fs.readdir(folder, {
+      withFileTypes: true,
+    });
+
+    for (const entry of entries) {
+
+      // Ignore Obsidian's internal files
+      if (entry.name === ".obsidian") {
+        continue;
+      }
+
+      const fullPath = path.join(folder, entry.name);
+
+      const item = {
+        name: entry.name,
+        path: fullPath,
+        type: entry.isDirectory()
+          ? "folder"
+          : "file",
+      };
+
+      results.push(item);
+
+      if (entry.isDirectory()) {
+        await scan(fullPath);
+      }
+    }
+  }
+
+  await scan(directoryPath);
+
+  return results;
+});
 
 // ===============================
 // Settings IPC

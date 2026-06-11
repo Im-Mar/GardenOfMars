@@ -14,7 +14,15 @@ declare global {
       readDirectory: (
         path: string
       ) => Promise<VaultItem[]>;
-
+scanVault: (
+  path: string
+) => Promise<
+  {
+    name: string;
+    path: string;
+    type: "file" | "folder";
+  }[]
+>;
       readFile: (
         path: string
       ) => Promise<string>;

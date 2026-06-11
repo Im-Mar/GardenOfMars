@@ -12,7 +12,8 @@ contextBridge.exposeInMainWorld("gardenOfMars", {
 
   readFile: (path) =>
     ipcRenderer.invoke("read-file", path),
-
+scanVault: (path) =>
+  ipcRenderer.invoke("scan-vault", path),
 
   saveSetting: (key, value) =>
     ipcRenderer.invoke("save-setting", key, value),
