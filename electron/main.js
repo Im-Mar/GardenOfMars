@@ -62,11 +62,20 @@ ipcMain.handle("read-directory", async (_event, directoryPath) => {
     withFileTypes: true,
   });
 
-  return entries.map((entry) => ({
-    name: entry.name,
-    path: path.join(directoryPath, entry.name),
-    type: entry.isDirectory() ? "folder" : "file",
-  }));
+  const sorted = entries.sort((a, b) => {
+    if (a.isDirectory() && !b.isDirectory()) return -1;
+    if (!a.isDirectory() && b.isDirectory()) return 1;
+
+    return a.name.localeCompare(b.name);
+  });
+
+  return sorted
+    .filter((entry) => entry.name !== ".obsidian")
+    .map((entry) => ({
+      name: entry.name,
+      path: path.join(directoryPath, entry.name),
+      type: entry.isDirectory() ? "folder" : "file",
+    }));
 });
 
 
