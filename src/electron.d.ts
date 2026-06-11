@@ -1,0 +1,23 @@
+export {};
+
+type VaultItem = {
+  name: string;
+  path: string;
+  type: "file" | "folder";
+};
+
+declare global {
+  interface Window {
+    gardenOfMars: {
+      openVault: () => Promise<string | null>;
+
+      readDirectory: (
+        path: string
+      ) => Promise<VaultItem[]>;
+
+      readFile: (
+        path: string
+      ) => Promise<string>;
+    };
+  }
+}
