@@ -460,7 +460,26 @@ body {
   font-style: italic;
 }
 
+/* ==============================
+   The Weave
+============================== */
 
+.weave-link {
+  color: #70b7ff;
+
+  cursor: pointer;
+
+  transition: all 0.2s ease;
+}
+
+.weave-link:hover {
+  color: #d4af37;
+
+  text-shadow:
+    0 0 10px #d4af37;
+
+  text-decoration: underline;
+}
 /* ==============================
    Footer
 ============================== */

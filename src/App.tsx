@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import ReactMarkdown from "react-markdown";
+
+import WeaveLink from "./components/WeaveLink";
 import "./App.css";
 
 type VaultItem = {
@@ -201,6 +202,70 @@ function App() {
     setFileText(text);
   }
 
+// ===============================
+// Follow the Thread
+// ===============================
+
+async function followThread(name: string) {
+
+  const target =
+    vaultIndex.find((item) => {
+
+      const fileName =
+        item.name.replace(".md", "");
+
+      return (
+        item.type === "file" &&
+        fileName.toLowerCase() ===
+          name.toLowerCase()
+      );
+    });
+
+
+  if (target) {
+
+    console.log(
+      "The Door opens:",
+      target.path
+    );
+
+    await openFile(target);
+
+  } else {
+
+    console.warn(
+      "The Weave cannot find:",
+      name
+    );
+
+  }
+}
+
+// ===============================
+// The Weave
+// ===============================
+
+function renderWeave(text: string) {
+  const parts = text.split(/(\[\[.*?\]\])/g);
+
+  return parts.map((part, index) => {
+    const match = part.match(/\[\[(.*?)\]\]/);
+
+    if (match) {
+      return (
+        <WeaveLink
+          key={index}
+          text={match[1]}
+          onOpen={(name) => {
+  followThread(name);
+}}
+        />
+      );
+    }
+
+    return part;
+  });
+}
   // ===============================
   // Vault Tree Renderer
   // ===============================
@@ -223,6 +288,7 @@ function App() {
             } else {
               openFile(item);
             }
+            
           }}
         >
           {
@@ -353,10 +419,8 @@ function App() {
               </h2>
 
               <div className="markdown-content">
-                <ReactMarkdown>
-                  {fileText}
-                </ReactMarkdown>
-              </div>
+  {renderWeave(fileText)}
+</div>
             </>
           ) : (
             <div className="empty-reader">
