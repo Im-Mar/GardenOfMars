@@ -1,10 +1,12 @@
 type Props = {
   text: string;
+  target: string;
   onOpen: (name: string) => void;
 };
 
 function WeaveLink({
   text,
+  target,
   onOpen,
 }: Props) {
 
@@ -12,12 +14,17 @@ function WeaveLink({
 
     console.log(
       "🕸️ The Weave was touched:",
-      text
+      {
+        display: text,
+        target: target,
+      }
     );
 
-    onOpen(text);
+
+    onOpen(target);
 
   }
+
 
   return (
     <span
@@ -25,10 +32,20 @@ function WeaveLink({
       onClick={handleClick}
       role="button"
       tabIndex={0}
+
+      onKeyDown={(event) => {
+        if (
+          event.key === "Enter" ||
+          event.key === " "
+        ) {
+          handleClick();
+        }
+      }}
     >
       {text}
     </span>
   );
+
 }
 
 export default WeaveLink;

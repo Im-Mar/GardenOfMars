@@ -16,35 +16,52 @@ type VaultItem = {
 function App() {
 
   // ===============================
-  // State
-  // ===============================
+// State
+// ===============================
 
-  const [vault, setVault] =
-    useState<string | null>(null);
+const [vault, setVault] =
+  useState<string | null>(null);
 
-  const [contents, setContents] =
-    useState<VaultItem[]>([]);
+const [contents, setContents] =
+  useState<VaultItem[]>([]);
 
-  const [vaultIndex, setVaultIndex] =
-    useState<VaultItem[]>([]);
+const [vaultIndex, setVaultIndex] =
+  useState<VaultItem[]>([]);
 
-  const [selectedFile, setSelectedFile] =
-    useState<string | null>(null);
-
-  const [fileText, setFileText] =
-    useState("");
-
-  const [search, setSearch] =
-    useState("");
-
-  const [loading, setLoading] =
-    useState(true);
+const [selectedFile, setSelectedFile] =
+  useState<string | null>(null);
 
 
-  // Is the Archivist ready to guide us?
-  const [archivistAwake, setArchivistAwake] =
-    useState(false);
+// The current text being read
+const [fileText, setFileText] =
+  useState("");
 
+
+// The physical artifact being viewed
+const [artifactPath, setArtifactPath] =
+  useState<string | null>(null);
+
+
+// What kind of artifact it is
+const [fileType, setFileType] =
+  useState<
+    "markdown" |
+    "image" |
+    "pdf" |
+    "unknown"
+  >("markdown");
+
+
+const [search, setSearch] =
+  useState("");
+
+const [loading, setLoading] =
+  useState(true);
+
+
+// Is the Archivist ready to guide us?
+const [archivistAwake, setArchivistAwake] =
+  useState(false);
 
   // ===============================
   // Search the Cosmos
@@ -323,10 +340,10 @@ console.log(
 
 
   // ===============================
-  // Open a Page in the Codex
-  // ===============================
+// Open a Page in the Codex
+// ===============================
 
-  async function openFile(item: VaultItem) {
+async function openFile(item: VaultItem) {
 
   if (item.type !== "file") {
     return;
@@ -341,12 +358,11 @@ console.log(
 
 
   // ===============================
-  // Markdown and text files
+  // Markdown Documents
   // ===============================
 
   if (
-    extension === "md" ||
-    extension === "txt"
+    extension === "md"
   ) {
 
     const text =
@@ -354,53 +370,139 @@ console.log(
         item.path
       );
 
-    setSelectedFile(item.name);
 
-    setFileText(text);
+    setFileType("markdown");
 
-    return;
-  }
+    setArtifactPath(null);
 
 
-  // ===============================
-  // PDFs
-  // ===============================
-
-  if (extension === "pdf") {
-
-    setSelectedFile(item.name);
-
-    setFileText(
-      `# 📜 ${item.name}
-
-This ancient tome cannot yet be read by the Codex.
-
-The artifact has been located successfully.
-
-Coming soon:
-- PDF rendering
-- Searchable text
-- Page navigation`
+    setSelectedFile(
+      item.name
     );
 
+
+    setFileText(
+      text
+    );
+
+
+    console.log(
+      "📖 The Codex reveals:",
+      item.name
+    );
+
+
     return;
   }
 
 
   // ===============================
-  // Unknown artifacts
+  // Images
   // ===============================
 
-  setSelectedFile(item.name);
+  if (
+    extension === "png" ||
+    extension === "jpg" ||
+    extension === "jpeg" ||
+    extension === "gif" ||
+    extension === "webp"
+  ) {
+
+    setFileType(
+      "image"
+    );
+
+
+    setArtifactPath(
+      item.path
+    );
+
+
+    setSelectedFile(
+      item.name
+    );
+
+
+    setFileText(
+      ""
+    );
+
+
+    console.log(
+      "🖼️ A painting is revealed:",
+      item.name
+    );
+
+
+    return;
+  }
+
+
+  // ===============================
+  // PDF Scrolls
+  // ===============================
+
+  if (
+    extension === "pdf"
+  ) {
+
+    setFileType(
+      "pdf"
+    );
+
+
+    setArtifactPath(
+      item.path
+    );
+
+
+    setSelectedFile(
+      item.name
+    );
+
+
+    setFileText(
+      ""
+    );
+
+
+    console.log(
+      "📜 An ancient scroll is revealed:",
+      item.name
+    );
+
+
+    return;
+  }
+
+
+  // ===============================
+  // Unknown Artifacts
+  // ===============================
+
+  setFileType(
+    "unknown"
+  );
+
+
+  setArtifactPath(
+    item.path
+  );
+
+
+  setSelectedFile(
+    item.name
+  );
+
 
   setFileText(
-    `# ⚠ Unknown Artifact
+    ""
+  );
 
-The World Engine has discovered:
 
-${item.name}
-
-The Archivist does not yet know how to display this artifact.`
+  console.warn(
+    "❓ The Codex does not understand this artifact:",
+    item.name
   );
 
 }
@@ -793,51 +895,114 @@ The Archivist does not yet know how to display this artifact.`
 
       <main className="reader">
 
+{
+  selectedFile ? (
 
-        {
-          selectedFile
-            ? (
+    <>
 
-              <>
-
-                <h2>
-                  {selectedFile}
-                </h2>
+      <h2>
+        {selectedFile}
+      </h2>
 
 
-                <div className="markdown-content">
+      {/* ===============================
+          Markdown Pages
+      =============================== */}
 
-                  <MarkdownRenderer
-                    content={fileText}
-                    followThread={
-                      followThread
-                    }
-                  />
+      {
+        fileType === "markdown" && (
 
-                </div>
+          <div className="markdown-content">
 
+            <MarkdownRenderer
+              content={fileText}
+              followThread={followThread}
+            />
 
-              </>
+          </div>
 
-            )
-
-            : (
-
-              <div className="empty-reader">
-
-                {
-                  loading
-                    ? "Awakening the World Engine..."
-                    : "Select a page to begin reading your universe."
-                }
-
-              </div>
-
-            )
-        }
+        )
+      }
 
 
-      </main>
+      {/* ===============================
+          Images
+      =============================== */}
+
+      {
+        fileType === "image" &&
+        artifactPath && (
+
+          <div className="artifact-view">
+
+            <img
+              src={`file://${artifactPath}`}
+              alt={selectedFile}
+              className="artifact-image"
+            />
+
+          </div>
+
+        )
+      }
+
+
+      {/* ===============================
+          PDF Scrolls
+      =============================== */}
+
+      {
+        fileType === "pdf" &&
+        artifactPath && (
+
+          <div className="artifact-view">
+
+            <iframe
+              src={`file://${artifactPath}`}
+              className="artifact-pdf"
+            />
+
+          </div>
+
+        )
+      }
+
+
+      {/* ===============================
+          Unknown Artifacts
+      =============================== */}
+
+      {
+        fileType === "unknown" && (
+
+          <div className="empty-reader">
+
+            The World Engine recognizes this artifact,
+            but does not yet understand its nature.
+
+          </div>
+
+        )
+      }
+
+    </>
+
+  ) : (
+
+    <div className="empty-reader">
+
+      {
+        loading
+          ? "Awakening the World Engine..."
+          : "Select a page to begin reading your universe."
+      }
+
+    </div>
+
+  )
+}
+
+</main>
 
 
       <footer className="footer">
