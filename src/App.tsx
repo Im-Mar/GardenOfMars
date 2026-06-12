@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
 import MarkdownRenderer from "./components/MarkdownRenderer";
+import ArtifactViewer from "./components/ArtifactViewer";
+import { findThread } from "./utils/Archivist";
+import ArchivistContext from "./context/ArchivistContext";
 import "./App.css";
 
 type VaultItem = {
@@ -387,9 +390,9 @@ async function openFile(item: VaultItem) {
 
 
     console.log(
-      "📖 The Codex reveals:",
-      item.name
-    );
+  "✨ The World Engine opened:",
+  item.name
+);
 
 
     return;
@@ -399,82 +402,80 @@ async function openFile(item: VaultItem) {
   // ===============================
   // Images
   // ===============================
+if (
+  extension === "png" ||
+  extension === "jpg" ||
+  extension === "jpeg" ||
+  extension === "gif" ||
+  extension === "webp"
+) {
 
-  if (
-    extension === "png" ||
-    extension === "jpg" ||
-    extension === "jpeg" ||
-    extension === "gif" ||
-    extension === "webp"
-  ) {
+  console.log(
+    "🖼️ The Archivist retrieves a painting:",
+    item.name
+  );
 
-    setFileType(
-      "image"
-    );
-
-
-    setArtifactPath(
+  const artifact =
+    await window.gardenOfMars.readArtifact(
       item.path
     );
 
+  if (!artifact) {
 
-    setSelectedFile(
-      item.name
+    console.error(
+      "🔥 The painting was lost in the void."
     );
-
-
-    setFileText(
-      ""
-    );
-
-
-    console.log(
-      "🖼️ A painting is revealed:",
-      item.name
-    );
-
 
     return;
   }
+
+  setSelectedFile(item.name);
+
+setFileText("");
+
+setFileType("image");
+
+setArtifactPath(artifact);
+
+return;
+}
 
 
   // ===============================
   // PDF Scrolls
   // ===============================
 
-  if (
-    extension === "pdf"
-  ) {
+ if (extension === "pdf") {
 
-    setFileType(
-      "pdf"
-    );
+  console.log(
+    "📜 The Archivist retrieves an ancient scroll:",
+    item.name
+  );
 
-
-    setArtifactPath(
+  const artifact =
+    await window.gardenOfMars.readArtifact(
       item.path
     );
 
+  if (!artifact) {
 
-    setSelectedFile(
-      item.name
+    console.error(
+      "🔥 The scroll crumbled to dust."
     );
-
-
-    setFileText(
-      ""
-    );
-
-
-    console.log(
-      "📜 An ancient scroll is revealed:",
-      item.name
-    );
-
 
     return;
   }
 
+  setSelectedFile(item.name);
+
+setFileText("");
+
+setFileType("pdf");
+
+setArtifactPath(artifact);
+
+return;
+}
 
   // ===============================
   // Unknown Artifacts
@@ -506,12 +507,18 @@ async function openFile(item: VaultItem) {
   );
 
 }
+// ===============================
+// The Archivist's Memory
+// Finds any star in the universe
+// ===============================
 
-  // ===============================
-  // Follow the Thread
-  // ===============================
+ // ===============================
+// Follow the Thread
+// ===============================
 
-  async function followThread(name: string) {
+async function followThread(
+  name: string
+) {
 
   if (!archivistAwake) {
 
@@ -520,90 +527,46 @@ async function openFile(item: VaultItem) {
     );
 
     return;
+
   }
 
 
   console.log(
-    "🌌 The Weave seeks:",
+    "🕸️ The Weave seeks:",
     name
   );
 
 
-  // ===============================
-  // Prepare the search
-  // ===============================
-
-  const query =
+  const target =
+  findThread(
+    vaultIndex,
     name
-      .replace(".md", "")
-      .trim()
-      .toLowerCase();
+  );
 
-
-  let target =
-    vaultIndex.find((item) => {
-
-      if (item.type !== "file") {
-        return false;
-      }
-
-
-      // ===============================
-      // Match the file name
-      // ===============================
-
-      const fileName =
-        item.name
-          .replace(/\.[^/.]+$/, "")
-          .toLowerCase();
-
-
-      return fileName === query;
-
-    });
-
-
-  // ===============================
-  // If not found, try folder paths
-  // ===============================
 
   if (!target) {
 
-    target =
-      vaultIndex.find((item) => {
-
-        if (item.type !== "file") {
-          return false;
-        }
+    console.warn(
+      "❌ The Archivist cannot find:",
+      name
+    );
 
 
-        const normalizedPath =
-          item.path
-            .replace(/\\/g, "/")
-            .replace(/\.[^/.]+$/, "")
-            .toLowerCase();
-
-
-        return normalizedPath.endsWith(
-          query
-        );
-
-      });
+    return;
 
   }
 
 
-  // ===============================
-  // The Door Opens
-  // ===============================
+  console.log(
+    "🚪 The Archivist reveals:",
+    {
+      name: target.name,
+      path: target.path,
+    }
+  );
 
-  if (target) {
 
-    console.log(
-      "🚪 The Door opens:",
-      target.path
-    );
-
+  try {
 
     await openFile(target);
 
@@ -613,33 +576,19 @@ async function openFile(item: VaultItem) {
       target.name
     );
 
+  }
 
-  } else {
+  catch (error) {
 
-
-    console.warn(
-      "❌ The Weave cannot find:",
-      name
-    );
-
-
-    console.log(
-      "Nearby stars:",
-      vaultIndex
-        .filter(item =>
-          item.type === "file"
-        )
-        .map(item => item.name)
-        .filter(file =>
-          file.toLowerCase()
-            .includes(query)
-        )
-        .slice(0, 10)
+    console.error(
+      "🔥 The Codex failed to open:",
+      error
     );
 
   }
 
 }
+
     // ===============================
   // Render the Living Vault
   // ===============================
@@ -710,6 +659,10 @@ async function openFile(item: VaultItem) {
   // ===============================
 
   return (
+
+  <ArchivistContext.Provider
+    value={vaultIndex}
+  >
 
     <div className="app">
 
@@ -930,21 +883,22 @@ async function openFile(item: VaultItem) {
       =============================== */}
 
       {
-        fileType === "image" &&
-        artifactPath && (
+  fileType === "image" &&
+  artifactPath &&
+  selectedFile && (
 
-          <div className="artifact-view">
+    <div className="artifact-view">
 
-            <img
-              src={`file://${artifactPath}`}
-              alt={selectedFile}
-              className="artifact-image"
-            />
+      <ArtifactViewer
+        type="image"
+        source={artifactPath}
+        name={selectedFile}
+      />
 
-          </div>
+    </div>
 
-        )
-      }
+  )
+}
 
 
       {/* ===============================
@@ -952,20 +906,22 @@ async function openFile(item: VaultItem) {
       =============================== */}
 
       {
-        fileType === "pdf" &&
-        artifactPath && (
+  fileType === "pdf" &&
+  artifactPath &&
+  selectedFile && (
 
-          <div className="artifact-view">
+    <div className="artifact-view">
 
-            <iframe
-              src={`file://${artifactPath}`}
-              className="artifact-pdf"
-            />
+      <ArtifactViewer
+        type="pdf"
+        source={artifactPath}
+        name={selectedFile}
+      />
 
-          </div>
+    </div>
 
-        )
-      }
+  )
+}
 
 
       {/* ===============================
@@ -1013,6 +969,8 @@ async function openFile(item: VaultItem) {
 
 
     </div>
+
+  </ArchivistContext.Provider>
 
   );
 

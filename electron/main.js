@@ -122,6 +122,85 @@ ipcMain.handle("read-directory", async (_event, directoryPath) => {
 ipcMain.handle("read-file", async (_event, filePath) => {
   return await fs.readFile(filePath, "utf8");
 });
+// ===============================
+// Reveal Artifact
+// ===============================
+
+ipcMain.handle(
+  "read-artifact",
+  async (_event, filePath) => {
+
+    try {
+
+      const buffer =
+        await fs.readFile(filePath);
+
+
+      const extension =
+        path
+          .extname(filePath)
+          .replace(".", "")
+          .toLowerCase();
+
+
+      let mime =
+        "application/octet-stream";
+
+
+      // Images
+      if (
+        extension === "png"
+      ) {
+        mime = "image/png";
+      }
+
+      else if (
+        extension === "jpg" ||
+        extension === "jpeg"
+      ) {
+        mime = "image/jpeg";
+      }
+
+      else if (
+        extension === "gif"
+      ) {
+        mime = "image/gif";
+      }
+
+      else if (
+        extension === "webp"
+      ) {
+        mime = "image/webp";
+      }
+
+
+      // PDFs
+      else if (
+        extension === "pdf"
+      ) {
+        mime = "application/pdf";
+      }
+
+
+      return (
+        `data:${mime};base64,` +
+        buffer.toString("base64")
+      );
+
+
+    } catch (error) {
+
+      console.error(
+        "🔥 The Archivist dropped an artifact:",
+        error
+      );
+
+      return null;
+
+    }
+
+  }
+);
 ipcMain.handle("scan-vault", async (_event, directoryPath) => {
 
   const results = [];

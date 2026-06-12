@@ -25,6 +25,9 @@ scanVault: (
       readFile: (
         path: string
       ) => Promise<string>;
+      readArtifact: (
+  path: string
+) => Promise<string | null>;
       saveSetting: (
   key: string,
   value: string
