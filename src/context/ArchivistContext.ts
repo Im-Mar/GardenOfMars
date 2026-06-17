@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 
 
-type VaultItem = {
+export type VaultItem = {
   name: string;
   path: string;
   type: "file" | "folder";

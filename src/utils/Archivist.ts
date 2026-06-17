@@ -1,8 +1,4 @@
-type VaultItem = {
-  name: string;
-  path: string;
-  type: "file" | "folder";
-};
+import type { VaultItem } from "./context/ArchivistContext";
 
 
 export function findThread(
@@ -41,7 +37,14 @@ export function findThread(
 
 
     if (exact) {
+
+      console.log(
+        "✨ The Archivist found exact artifact:",
+        exact.path
+      );
+
       return exact;
+
     }
 
   }
@@ -55,7 +58,9 @@ export function findThread(
     vaultIndex.find(item => {
 
       if (item.type !== "file") {
+
         return false;
+
       }
 
 
@@ -76,7 +81,14 @@ export function findThread(
 
 
   if (page) {
+
+    console.log(
+      "📖 The Archivist found a page:",
+      page.path
+    );
+
     return page;
+
   }
 
 
@@ -88,7 +100,9 @@ export function findThread(
     vaultIndex.find(item => {
 
       if (item.type !== "file") {
+
         return false;
+
       }
 
 
@@ -104,7 +118,14 @@ export function findThread(
 
 
   if (artifact) {
+
+    console.log(
+      "🖼️ The Archivist found an artifact:",
+      artifact.path
+    );
+
     return artifact;
+
   }
 
 
@@ -128,7 +149,14 @@ export function findThread(
 
 
   if (pathMatch) {
+
+    console.log(
+      "🧭 The Archivist followed a path:",
+      pathMatch.path
+    );
+
     return pathMatch;
+
   }
 
 

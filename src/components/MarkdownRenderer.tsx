@@ -86,6 +86,19 @@ if (weave.embed) {
     />
   );
 
+}if (weave.embed) {
+
+  console.log(
+    "🖼️ The Weave summons an artifact:",
+    weave.target
+  );
+
+  return (
+    <ArtifactEmbed
+      target={weave.target}
+    />
+  );
+
 }
            
 
@@ -109,7 +122,40 @@ if (weave.embed) {
           // ==========================
           // Normal web links
           // ==========================
+// ==========================
+// Standard Markdown vault links
+// ==========================
 
+if (
+  href &&
+  href.startsWith("./")
+) {
+
+  const decoded =
+    decodeURIComponent(href);
+
+  const parts =
+    decoded.split("/");
+
+  const target =
+    parts[parts.length - 1];
+
+  console.log(
+    "🗺️ The Landmark points to:",
+    target
+  );
+
+  return (
+    <WeaveLink
+      text={
+        children?.toString() ?? target
+      }
+      target={target}
+      onOpen={followThread}
+    />
+  );
+
+}
           return (
 
             <a

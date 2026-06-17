@@ -1,23 +1,34 @@
 type Props = {
   type: "image" | "pdf";
-  source: string;
-  name: string;
+  data: string | null;
+  name: string | null;
 };
 
 
 function ArtifactViewer({
   type,
-  source,
+  data,
   name,
 }: Props) {
+
+
+  if (!data) {
+
+    return (
+      <p>
+        🔥 The artifact could not be summoned.
+      </p>
+    );
+
+  }
 
 
   if (type === "image") {
 
     return (
       <img
-        src={source}
-        alt={name}
+        src={data}
+        alt={name ?? "Artifact"}
         className="artifact-image"
       />
     );
@@ -29,8 +40,9 @@ function ArtifactViewer({
 
     return (
       <iframe
-        src={source}
+        src={data}
         className="artifact-pdf"
+        title={name ?? "PDF"}
       />
     );
 

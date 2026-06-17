@@ -4,12 +4,16 @@
   padding: 0;
 }
 
+
 body {
   background: #0b0b0b;
   color: #f5f5f5;
+
   font-family: Georgia, serif;
+
   overflow: hidden;
 }
+
 
 #root {
   width: 100vw;
@@ -27,13 +31,21 @@ body {
 
   display: grid;
 
-  grid-template-columns: 300px 1fr;
-  grid-template-rows: 90px 1fr 35px;
+  grid-template-columns:
+    300px
+    6px
+    1fr;
+
+  grid-template-rows:
+    90px
+    1fr
+    35px;
 
   grid-template-areas:
-    "header header"
-    "sidebar reader"
-    "footer footer";
+    "header header header"
+    "sidebar resizer reader"
+    "footer footer footer";
+
 
   background:
     radial-gradient(
@@ -52,15 +64,21 @@ body {
   grid-area: header;
 
   display: flex;
+
   flex-direction: column;
+
   justify-content: center;
+
   align-items: center;
 
-  border-bottom: 1px solid #333;
+  border-bottom:
+    1px solid #333;
 }
+
 
 .header h1 {
   font-size: 2.5rem;
+
   letter-spacing: 0.25rem;
 
   color: #d4af37;
@@ -70,20 +88,31 @@ body {
     0 0 25px #5c4812;
 }
 
+
 .header h2 {
   margin-top: 5px;
 
   font-size: 1rem;
+
   font-style: italic;
+
   color: #888;
 }
 
+
+/* ==============================
+   Search Bar
+============================== */
+
 .search-bar {
+
   margin-top: 15px;
 
-  background: rgba(255,255,255,0.05);
+  background:
+    rgba(255,255,255,0.05);
 
-  border: 1px solid #444;
+  border:
+    1px solid #444;
 
   color: #ddd;
 
@@ -97,111 +126,337 @@ body {
 
   outline: none;
 
-  transition: all 0.2s ease;
+  transition:
+    all 0.2s ease;
+
 }
 
+
 .search-bar:focus {
+
   border-color: #d4af37;
 
   box-shadow:
     0 0 10px rgba(212,175,55,0.4);
+
 }
 
+
 .search-bar::placeholder {
+
   color: #777;
+
 }
 /* ==============================
-   Sidebar
+   Library Shelf
 ============================== */
 
 .sidebar {
+
   grid-area: sidebar;
 
   display: flex;
   flex-direction: column;
 
+  min-width: 0;
+  min-height: 0;
+
+  height: 100%;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
   padding: 15px;
 
   border-right: 1px solid #333;
-
-  overflow: hidden;
 }
 
-.vault-button {
-  background: transparent;
+
+/* ==============================
+   Collapsed Shelf
+============================== */
+
+.sidebar.closed {
+
+  padding: 0;
+
+  border-right: none;
+
+}
+
+
+/* ==============================
+   Library Header
+============================== */
+
+.sidebar-header {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  margin-bottom: 15px;
+
+  padding-bottom: 10px;
+
+  border-bottom:
+    1px solid #333;
+
+}
+
+
+.sidebar-header h3 {
+
   color: #d4af37;
 
-  border: 2px solid #d4af37;
-  border-radius: 8px;
-
   font-size: 1rem;
-  padding: 12px;
+
+  letter-spacing: 0.1rem;
+
+}
+
+/* ==============================
+   Breadcrumbs
+============================== */
+
+.breadcrumbs {
+
+  margin-bottom: 15px;
+
+  color: #888;
+
+  font-size: 0.9rem;
+
+  word-break: break-word;
+
+}
+
+
+.breadcrumbs span {
+
+  transition:
+    color 0.2s ease;
+
+}
+
+
+.breadcrumbs span:hover {
+
+  color: #d4af37;
+
+  text-shadow:
+    0 0 8px #d4af37;
+
+}
+/* ==============================
+   Sidebar Toggle
+============================== */
+
+.sidebar-toggle {
+
+  width: 32px;
+
+  height: 32px;
+
+  background: #111;
+
+  color: #d4af37;
+
+  border: 1px solid #5c4812;
+
+  border-radius: 8px;
 
   cursor: pointer;
 
-  transition: all 0.25s ease;
+  transition:
+    all 0.25s ease;
+
 }
 
-.vault-button:hover {
+
+.sidebar-toggle:hover {
+
   background: #d4af37;
+
   color: black;
 
   box-shadow:
     0 0 15px #d4af37;
+
 }
 
+
+/* ==============================
+   Floating Reopen Button
+============================== */
+
+.app > .sidebar-toggle {
+
+  position: fixed;
+
+  top: 105px;
+
+  left: 15px;
+
+  z-index: 100;
+
+}
+
+
+/* ==============================
+   Open Vault Button
+============================== */
+
+.vault-button {
+
+  background: transparent;
+
+  color: #d4af37;
+
+  border: 2px solid #d4af37;
+
+  border-radius: 8px;
+
+  font-size: 1rem;
+
+  padding: 12px;
+
+  cursor: pointer;
+
+  transition:
+    all 0.25s ease;
+
+}
+
+
+.vault-button:hover {
+
+  background: #d4af37;
+
+  color: black;
+
+  box-shadow:
+    0 0 15px #d4af37;
+
+}
+
+
+/* ==============================
+   Vault Path
+============================== */
+
 .vault-path {
+
   margin-top: 15px;
 
   color: #777;
+
   font-size: 0.8rem;
 
   word-break: break-word;
-}
-.search-results {
-  margin-top: 15px;
-  margin-bottom: 15px;
 
-  max-height: 250px;
+}
+
+
+/* ==============================
+   Search Results
+============================== */
+
+.search-results {
+
+  margin-top: 15px;
+
+  height: 180px;
+
   overflow-y: auto;
 
-  background: rgba(255,255,255,0.04);
+  background:
+    rgba(255,255,255,0.04);
 
   border: 1px solid #333;
+
   border-radius: 10px;
 
   padding: 15px;
+
+  flex-shrink: 0;
 }
 
 
 .search-results h3 {
+
   color: #d4af37;
+
   margin-bottom: 12px;
+
   letter-spacing: 0.1rem;
+
+}
+/* ==============================
+   Vault Resize Handle
+============================== */
+
+.vault-resizer {
+
+  height: 8px;
+
+  margin: 8px 0;
+
+  cursor: row-resize;
+
+  background:
+    rgba(212,175,55,0.25);
+
+  border-radius: 4px;
+
+  flex-shrink: 0;
+
+  transition:
+    background 0.2s ease;
+
 }
 
-.vault-contents {
-  margin-top: 20px;
 
-  flex: 1;
+.vault-resizer:hover {
+
+  background:
+    rgba(212,175,55,0.7);
+
+}
+
+/* ==============================
+   Vault Explorer
+============================== */
+
+.vault-contents {
 
   overflow-y: auto;
 
-  background: rgba(255, 255, 255, 0.04);
+  background:
+    rgba(255,255,255,0.04);
 
   border: 1px solid #333;
+
   border-radius: 10px;
 
   padding: 15px;
+
+  flex-shrink: 0;
+
+  min-height: 150px;
+
 }
 
-.vault-contents h3 {
-  color: #d4af37;
-  margin-bottom: 15px;
-  letter-spacing: 0.1rem;
-}
+
+
+/* ==============================
+   Vault Entries
+============================== */
 
 .vault-item {
+
   padding: 6px 8px;
 
   border-radius: 6px;
@@ -210,33 +465,89 @@ body {
 
   color: #ddd;
 
-  transition: all 0.2s ease;
+  transition:
+    all 0.2s ease;
+
+  position: relative;
+
+
 }
 
+
 .vault-item:hover {
-  background: rgba(212, 175, 55, 0.2);
+
+  background:
+    rgba(212,175,55,0.2);
+
   color: #fff;
+
 }
 
 
 /* ==============================
-   Reader
+   Sidebar Resize Handle
+============================== */
+
+.sidebar-resizer {
+
+  grid-area: resizer;
+
+  cursor: col-resize;
+
+  background:
+    rgba(212,175,55,0.15);
+
+  transition:
+    background 0.2s ease;
+
+}
+
+
+.sidebar-resizer:hover {
+
+  background:
+    rgba(212,175,55,0.5);
+
+}
+
+
+
+/* ==============================
+   Reader Chamber
 ============================== */
 
 .reader {
+
   grid-area: reader;
 
   overflow-y: auto;
 
+  display: flex;
+
+  justify-content: center;
+
   padding: 35px 60px;
 
-  text-align: left;
 }
 
 
-/* File title */
+/* ==============================
+   Reader Content
+============================== */
 
-.reader > h2 {
+.reader-content {
+
+  width: 100%;
+
+  max-width: 1000px;
+
+}
+
+
+/* File Title */
+
+.reader-content > h2 {
+
   color: #888;
 
   font-size: 1rem;
@@ -246,27 +557,31 @@ body {
   font-weight: normal;
 
   letter-spacing: 0.05rem;
+
 }
 
 
 /* ==============================
-   Codex Markdown Styling
+   Codex Styling
 ============================== */
 
 .markdown-content {
-  color: #ddd;
 
-  max-width: 900px;
+  width: 100%;
+
+  color: #ddd;
 
   line-height: 1.8;
 
   font-size: 1.1rem;
+
 }
 
 
-/* Main document title */
+/* Main Title */
 
 .markdown-content h1 {
+
   color: #d4af37;
 
   font-size: 3rem;
@@ -279,46 +594,62 @@ body {
 
   text-shadow:
     0 0 10px #5c4812;
+
 }
 
 
 /* Sections */
 
 .markdown-content h2 {
+
   color: #caa33a;
 
   font-size: 2rem;
 
   margin-top: 2rem;
+
   margin-bottom: 1rem;
+
 }
 
+
 .markdown-content h3 {
+
   color: #b89130;
 
   font-size: 1.5rem;
 
   margin-top: 1.5rem;
+
   margin-bottom: 0.8rem;
+
 }
 
 
 /* Text */
 
 .markdown-content p {
+
   margin-bottom: 1.2rem;
 
   color: #ddd;
+
 }
+
 
 .markdown-content strong {
+
   color: #ffffff;
+
 }
 
+
 .markdown-content em {
+
   color: #bbbbbb;
 
   font-style: italic;
+
 }
 
 
@@ -326,19 +657,25 @@ body {
 
 .markdown-content ul,
 .markdown-content ol {
+
   margin-left: 2rem;
 
   margin-bottom: 1rem;
+
 }
 
+
 .markdown-content li {
+
   margin-bottom: 0.5rem;
+
 }
 
 
 /* Quotes */
 
 .markdown-content blockquote {
+
   border-left: 4px solid #d4af37;
 
   padding-left: 1rem;
@@ -348,22 +685,28 @@ body {
   color: #aaa;
 
   font-style: italic;
+
 }
 
 
 /* Code */
 
 .markdown-content code {
-  background: rgba(255,255,255,0.08);
+
+  background:
+    rgba(255,255,255,0.08);
 
   color: #ffd875;
 
   padding: 2px 6px;
 
   border-radius: 4px;
+
 }
 
+
 .markdown-content pre {
+
   background: #111;
 
   padding: 16px;
@@ -373,58 +716,75 @@ body {
   border-radius: 8px;
 
   overflow-x: auto;
+
 }
 
 
 /* Tables */
 
 .markdown-content table {
+
   width: 100%;
 
   border-collapse: collapse;
 
   margin: 1.5rem 0;
+
 }
+
 
 .markdown-content th,
 .markdown-content td {
+
   border: 1px solid #444;
 
   padding: 10px;
+
 }
+
 
 .markdown-content th {
+
   color: #d4af37;
+
 }
 
 
-/* Images */
+/* Images inside Markdown */
 
 .markdown-content img {
+
   max-width: 100%;
+
+  border-radius: 8px;
 
   margin: 1rem 0;
 
-  border-radius: 8px;
 }
 
 
-/* Links */
+/* Normal Links */
 
 .markdown-content a {
+
   color: #5caeff;
 
   text-decoration: none;
+
 }
+
 
 .markdown-content a:hover {
+
   text-decoration: underline;
+
 }
 
 
-/* Horizontal rules */
+/* Horizontal Rules */
 
 .markdown-content hr {
+
   border: none;
 
   height: 1px;
@@ -438,19 +798,75 @@ body {
       #d4af37,
       transparent
     );
+
 }
 
 
 /* ==============================
-   Empty Reader State
+   Artifact Chamber
+============================== */
+
+.artifact-view {
+
+  width: 100%;
+
+  display: flex;
+
+  justify-content: center;
+
+}
+
+
+/* Paintings */
+
+.artifact-image {
+
+  max-width: 100%;
+
+  max-height: 80vh;
+
+  border-radius: 10px;
+
+  border: 1px solid #444;
+
+  box-shadow:
+    0 0 25px
+    rgba(212,175,55,0.25);
+
+}
+
+
+/* Ancient Scrolls */
+
+.artifact-pdf {
+
+  width: 100%;
+
+  height: 80vh;
+
+  border: none;
+
+  border-radius: 10px;
+
+  box-shadow:
+    0 0 25px
+    rgba(212,175,55,0.25);
+
+}
+
+
+/* ==============================
+   Empty Reader
 ============================== */
 
 .empty-reader {
+
   height: 100%;
 
   display: flex;
 
   justify-content: center;
+
   align-items: center;
 
   color: #555;
@@ -458,6 +874,7 @@ body {
   font-size: 1.2rem;
 
   font-style: italic;
+
 }
 
 /* ==============================
@@ -466,42 +883,17 @@ body {
 
 .weave-link {
 
-  color: #d4af37;
-
-  cursor: pointer;
-
-  text-decoration: underline;
-
-  text-decoration-color: #8a6a14;
-
-  transition: all 0.2s ease;
-
-}
-
-
-.weave-link:hover {
-
-  color: #ffe27a;
-
-  text-shadow:
-    0 0 6px #d4af37,
-    0 0 12px #d4af37;
-
-}
-/* ==============================
-   The Weave
-============================== */
-
-.weave-link {
   color: #d4af37;
 
   cursor: pointer;
 
   font-weight: bold;
 
-  transition: all 0.2s ease;
-
   text-decoration: none;
+
+  transition:
+    all 0.2s ease;
+
 }
 
 
@@ -514,83 +906,82 @@ body {
     0 0 20px #d4af37;
 
 }
-/* ==============================
-   Artifact Reader
-============================== */
 
-.artifact-view {
-
-  width: 100%;
-  height: 100%;
-
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-
-}
-
-
-.artifact-image {
-
-  max-width: 100%;
-  max-height: 80vh;
-
-  border-radius: 10px;
-
-  border: 1px solid #444;
-
-  box-shadow:
-    0 0 25px rgba(212, 175, 55, 0.25);
-
-}
-
-
-.artifact-pdf {
-
-  width: 100%;
-  height: 80vh;
-
-  border: none;
-
-  border-radius: 10px;
-
-  box-shadow:
-    0 0 25px rgba(212, 175, 55, 0.25);
-
-}
 
 /* ==============================
-   Footer
+   Search Paths
 ============================== */
 
-.footer {
-  grid-area: footer;
-
-  display: flex;
-
-  justify-content: center;
-  align-items: center;
-
-  border-top: 1px solid #333;
-
-  color: #555;
-
-  font-size: 0.8rem;
-}
 .search-path {
-  font-size: 0.75rem;
 
-  color: #777;
+  margin-top: 4px;
 
   margin-left: 1.5rem;
 
-  margin-top: 3px;
+  color: #777;
+
+  font-size: 0.75rem;
 
   word-break: break-word;
+
 }
+/* ==============================
+   Backlinks
+============================== */
+
+.backlinks {
+
+  margin-top: 40px;
+
+  padding-top: 20px;
+
+  border-top:
+    1px solid #333;
+
+}
+
+
+.backlinks h3 {
+
+  color: #d4af37;
+
+  margin-bottom: 15px;
+
+}
+
+
+.backlink-item {
+
+  padding: 8px;
+
+  border-radius: 8px;
+
+  cursor: pointer;
+
+  color: #ddd;
+
+  transition:
+    all 0.2s ease;
+
+}
+
+
+.backlink-item:hover {
+
+  background:
+    rgba(212,175,55,0.15);
+
+  color: white;
+
+}
+
+/* ==============================
+   The Archivist
+============================== */
+
 .archivist-status {
 
-  margin-top: 10px;
+  margin-top: 12px;
 
   color: #d4af37;
 
@@ -602,3 +993,57 @@ body {
     0 0 8px #5c4812;
 
 }
+
+
+/* ==============================
+   Footer
+============================== */
+
+.footer {
+
+  grid-area: footer;
+
+  display: flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+  border-top:
+    1px solid #333;
+
+  color: #555;
+
+  font-size: 0.8rem;
+
+  letter-spacing: 0.05rem;
+
+}
+
+
+/* ==============================
+   Future Vault Resizer Space
+============================== */
+
+/*
+The next major upgrade will place a horizontal
+resize handle here between the search area
+and the vault explorer.
+
+The structure now supports:
+
+📚 Library
+────────────
+Open Vault
+
+Search
+────────────
+↕ resize handle
+
+VAULT
+────────────
+Files...
+
+allowing the explorer to expand upward
+or downward like a professional IDE.
+*/

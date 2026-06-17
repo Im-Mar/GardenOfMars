@@ -1,22 +1,9 @@
-import {
-  useEffect,
-  useState,
-} from "react";
-
+import { useEffect, useState } from "react";
 import ArtifactViewer from "./ArtifactViewer";
+import MarkdownRenderer from "./MarkdownRenderer";
 
-import {
-  useArchivist,
-} from "../context/ArchivistContext";
-
-import {
-  findThread,
-} from "../utils/Archivist";
-
-
-type ArtifactType =
-  "image" |
-  "pdf";
+import { useArchivist } from "../context/ArchivistContext";
+import { findThread } from "../utils/Archivist";
 
 
 type Props = {
@@ -28,24 +15,30 @@ function ArtifactEmbed({
   target,
 }: Props) {
 
-
   const vaultIndex =
     useArchivist();
 
 
-  const [source, setSource] =
+  const [data, setData] =
     useState<string | null>(null);
 
 
+  const [content, setContent] =
+    useState("");
+
+
   const [type, setType] =
-    useState<ArtifactType | null>(null);
+    useState<
+      "image" |
+      "pdf" |
+      "markdown" |
+      null
+    >(null);
 
 
   useEffect(() => {
 
-
     async function summonArtifact() {
-
 
       console.log(
         "🌌 Summoning embedded artifact:",
@@ -53,37 +46,27 @@ function ArtifactEmbed({
       );
 
 
-      const thread =
-        findThread(
-          vaultIndex,
-          target
-        );
+      // Reset previous artifact
+      setData(null);
+      setContent("");
 
 
-      if (!thread) {
-
-
-        console.warn(
-          "❌ Embedded artifact lost:",
-          target
-        );
-
-
-        return;
-
-      }
-
+      // ===============================
+      // Determine artifact type
+      // ===============================
 
       const extension =
-        thread.name
+        target
           .split(".")
           .pop()
           ?.toLowerCase();
 
 
-      // ===============================
-      // Images
-      // ===============================
+      let artifactType:
+        "image" |
+        "pdf" |
+        "markdown";
+
 
       if (
         extension === "png" ||
@@ -93,70 +76,123 @@ function ArtifactEmbed({
         extension === "webp"
       ) {
 
-
-        setType("image");
-
+        artifactType = "image";
 
       }
-
-
-      // ===============================
-      // PDFs
-      // ===============================
 
       else if (
         extension === "pdf"
       ) {
 
-
-        setType("pdf");
-
+        artifactType = "pdf";
 
       }
-
-
-      // ===============================
-      // Not a supported artifact
-      // ===============================
 
       else {
 
-
-        console.warn(
-          "📜 Embedded pages are coming soon:",
-          target
-        );
-
-
-        return;
-
+        // No extension = assume Codex page
+        artifactType = "markdown";
 
       }
 
 
+      setType(
+        artifactType
+      );
+
+
+      // ===============================
+      // Ask the Archivist
+      // ===============================
+
       const artifact =
-        await window.gardenOfMars.readArtifact(
-          thread.path
+        findThread(
+          vaultIndex,
+          target
         );
 
 
       if (!artifact) {
 
-
         console.error(
-          "🔥 The artifact vanished:",
+          "🔥 The Archivist cannot locate:",
+          target
+        );
+
+        return;
+
+      }
+
+
+      console.log(
+        "📚 The Archivist located:",
+        artifact.path
+      );
+
+
+      // ===============================
+      // Read Markdown
+      // ===============================
+
+      if (
+        artifactType === "markdown"
+      ) {
+
+        const text =
+          await window.gardenOfMars
+            .readFile(
+              artifact.path
+            );
+
+
+        setContent(
+          text
+        );
+
+
+        console.log(
+          "📖 The Codex is embedded:",
           target
         );
 
 
         return;
 
+      }
+
+
+      // ===============================
+      // Read Image/PDF
+      // ===============================
+
+      const fileData =
+        await window.gardenOfMars
+          .readArtifact(
+            artifact.path
+          );
+
+
+      if (!fileData) {
+
+        console.error(
+          "🔥 The artifact was lost:",
+          artifact.path
+        );
+
+        return;
 
       }
 
 
-      setSource(artifact);
+      setData(
+        fileData
+      );
 
+
+      console.log(
+        "✨ Artifact summoned:",
+        target
+      );
 
     }
 
@@ -166,46 +202,77 @@ function ArtifactEmbed({
 
   }, [
     target,
-    vaultIndex,
+    vaultIndex
   ]);
 
 
   // ===============================
-  // Loading
+  // Loading states
   // ===============================
 
-  if (!source) {
+  if (!type) {
+
+    return (
+      <div className="embedded-loading">
+        🌌 The Weave is forming...
+      </div>
+    );
+
+  }
+
+
+  if (
+    type === "markdown"
+  ) {
+
+    if (!content) {
+
+      return (
+        <div className="embedded-loading">
+          📖 Opening the Codex...
+        </div>
+      );
+
+    }
 
 
     return (
 
-      <div className="embedded-loading">
+      <div className="embedded-page">
 
-        🌌 Summoning artifact...
+        <MarkdownRenderer
+          content={content}
+        />
 
       </div>
 
     );
 
+  }
+
+
+  if (!data) {
+
+    return (
+      <div className="embedded-loading">
+        🖼️ Summoning artifact...
+      </div>
+    );
 
   }
 
 
   // ===============================
-  // Reveal Artifact
+  // Display Image / PDF
   // ===============================
 
   return (
 
-    <div className="artifact-embed">
-
-      <ArtifactViewer
-        type={type!}
-        source={source}
-        name={target}
-      />
-
-    </div>
+    <ArtifactViewer
+      type={type}
+      data={data}
+      name={target}
+    />
 
   );
 
