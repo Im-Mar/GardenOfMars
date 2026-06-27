@@ -4,7 +4,6 @@ import remarkWeave from "../plugins/remarkWeave";
 import WeaveLink from "./WeaveLink";
 import ArtifactEmbed from "./ArtifactEmbed";
 
-
 type Props = {
   content: string;
   followThread: (name: string) => void;
@@ -23,8 +22,14 @@ function MarkdownRenderer({
   content,
   followThread,
 }: Props) {
-
+const cleanedContent =
+  content.replace(
+    /<[^>]+>/g,
+    ""
+  );
   return (
+
+     <div className="markdown-content">
 
     <ReactMarkdown
       remarkPlugins={[
@@ -68,25 +73,14 @@ function MarkdownRenderer({
             );
 
 
+  
             // ==========================
             // Embedded threads
             // ==========================
 
             
+
 if (weave.embed) {
-
-  console.log(
-    "🖼️ The Weave summons an artifact:",
-    weave.target
-  );
-
-  return (
-    <ArtifactEmbed
-      target={weave.target}
-    />
-  );
-
-}if (weave.embed) {
 
   console.log(
     "🖼️ The Weave summons an artifact:",
@@ -174,15 +168,15 @@ if (
 
       }}
 
-    >
+     >
 
-      {content}
+      {cleanedContent}
 
     </ReactMarkdown>
 
-  );
+  </div>
+
+);
 
 }
-
-
 export default MarkdownRenderer;

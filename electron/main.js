@@ -82,7 +82,7 @@ app.on("window-all-closed", () => {
 // ===============================
 // Vault Functions
 // ===============================
-
+let currentVaultPath = null;
 ipcMain.handle("open-vault", async () => {
   const result = await dialog.showOpenDialog({
     properties: ["openDirectory"],
@@ -93,9 +93,100 @@ ipcMain.handle("open-vault", async () => {
     return null;
   }
 
-  return result.filePaths[0];
-});
+  currentVaultPath =
+  result.filePaths[0];
 
+return currentVaultPath;
+});
+ipcMain.handle(
+  "set-vault-path",
+  async (
+    _event,
+    vaultPath
+  ) => {
+
+    currentVaultPath =
+      vaultPath;
+
+    console.log(
+      "🌌 Vault Set:",
+      currentVaultPath
+    );
+
+    return true;
+
+  }
+);
+ipcMain.handle(
+  "find-vault-file",
+  async (
+    _event,
+    relativePath
+  ) => {
+console.log(
+  "🔥 FIND VAULT FILE CALLED"
+);
+
+console.log(
+  "Vault:",
+  currentVaultPath
+);
+
+console.log(
+  "Relative:",
+  relativePath
+);
+    if (
+      !currentVaultPath
+    ) {
+
+      return null;
+
+    }
+
+    try {
+const fullPath =
+  path.join(
+    currentVaultPath,
+    relativePath
+  );
+
+console.log(
+  "Full Path:",
+  fullPath
+);
+    
+
+console.log(
+  "🧪 Vault Root:",
+  currentVaultPath
+);
+
+console.log(
+  "🧪 Relative:",
+  relativePath
+);
+
+console.log(
+  "🧪 Full Path:",
+  fullPath
+);
+
+      return await fs.readFile(
+        fullPath,
+        "utf8"
+      );
+
+    }
+
+    catch {
+
+      return null;
+
+    }
+
+  }
+);
 
 ipcMain.handle("read-directory", async (_event, directoryPath) => {
   const entries = await fs.readdir(directoryPath, {
@@ -119,9 +210,100 @@ ipcMain.handle("read-directory", async (_event, directoryPath) => {
 });
 
 
-ipcMain.handle("read-file", async (_event, filePath) => {
-  return await fs.readFile(filePath, "utf8");
-});
+// ===============================
+// Read File
+// ===============================
+
+ipcMain.handle(
+  "read-file",
+  async (_event, filePath) => {
+
+    return await fs.readFile(
+      filePath,
+      "utf8"
+    );
+
+  }
+);
+
+
+// ===============================
+// Save File
+// ===============================
+
+ipcMain.handle(
+  "save-file",
+  async (
+    _event,
+    filePath,
+    content
+  ) => {
+
+    await fs.writeFile(
+      filePath,
+      content,
+      "utf8"
+    );
+
+    return true;
+
+  }
+);ipcMain.handle(
+  "create-file",
+  async (
+    _event,
+    filePath,
+    content
+  ) => {
+
+    await fs.writeFile(
+      filePath,
+      content,
+      "utf8"
+    );
+
+    return true;
+
+  }
+);
+
+ipcMain.handle(
+  "create-folder",
+  async (
+    _event,
+    folderPath
+  ) => {
+
+    await fs.mkdir(
+      folderPath,
+      {
+        recursive: true
+      }
+    );
+
+    return true;
+
+  }
+);
+ipcMain.handle(
+  "delete-item",
+  async (
+    _event,
+    itemPath
+  ) => {
+
+    await fs.rm(
+      itemPath,
+      {
+        recursive: true,
+        force: true
+      }
+    );
+
+    return true;
+
+  }
+);
 // ===============================
 // Reveal Artifact
 // ===============================

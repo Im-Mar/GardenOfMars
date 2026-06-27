@@ -241,8 +241,9 @@ function ArtifactEmbed({
       <div className="embedded-page">
 
         <MarkdownRenderer
-          content={content}
-        />
+    content={content}
+    followThread={() => {}}
+/>
 
       </div>
 

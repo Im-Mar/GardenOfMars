@@ -1,14 +1,17 @@
 import { useState, useEffect } from "react";
-
+import PCSRenderer from "./components/PCSRenderer";
 import MarkdownRenderer from "./components/MarkdownRenderer";
 import ArtifactViewer from "./components/ArtifactViewer";
-
+import TabBar from "./components/TabBar";
 import { findThread } from "./utils/Archivist";
 
 import ArchivistContext from "./context/ArchivistContext";
-
+import CodexEditor
+from "./components/CodexEditor";
 import "./App.css";
-
+import TabContext from "./context/TabContext";
+import type { OpenTab }
+from "./context/TabContext";
 
 // ===============================
 // The Stars of the Universe
@@ -50,12 +53,34 @@ function App() {
   // The current universe
   const [vault, setVault] =
     useState<string | null>(null);
+const [
+  createModal,
+  setCreateModal
+] = useState<{
+  type:
+    "folder" |
+    "markdown" |
+    "pcs";
+  parent: VaultItem;
+} | null>(null);
 
+const [
+  newItemName,
+  setNewItemName
+] = useState("");
 
   // The visible World Tree
   const [contents, setContents] =
     useState<VaultItem[]>([]);
-
+  // Context menu
+  const [
+  contextMenu,
+  setContextMenu
+] = useState<{
+  x: number;
+  y: number;
+  item: VaultItem;
+} | null>(null);
 
   // The Archivist's complete map
   const [vaultIndex, setVaultIndex] =
@@ -63,41 +88,46 @@ function App() {
 
 
   // Current page/artifact
-  const [selectedFile, setSelectedFile] =
-    useState<string | null>(null);
+  const [tabs, setTabs] =
+useState<OpenTab[]>([]);
+
 const [
-  selectedPath,
-  setSelectedPath
-] = useState<string | null>(
-  null
+selectedTabId,
+setSelectedTabId
+] =
+useState<string | null>(
+null
 );
+const currentTab =
+tabs.find(
+tab => tab.id === selectedTabId
+);
+function updateCurrentTab(
+    updates: Partial<OpenTab>
+) {
 
-  // Markdown text
-  const [fileText, setFileText] =
-    useState("");
+    if (!selectedTabId) {
+        return;
+    }
 
+    setTabs(previous =>
 
-  // Artifact data URI
-  const [artifactPath, setArtifactPath] =
-    useState<string | null>(null);
+        previous.map(tab =>
 
+            tab.id === selectedTabId
 
-  // Artifact type
-  const [fileType, setFileType] =
-    useState<
-      "markdown"
-      | "image"
-      | "pdf"
-      | "unknown"
-    >(
-      "markdown"
+                ? {
+                    ...tab,
+                    ...updates
+                }
+
+                : tab
+
+        )
+
     );
 
-  //Backlinks
-    const [
-  backlinks,
-  setBacklinks
-] = useState<VaultItem[]>([]);
+}
   // Search
   const [search, setSearch] =
     useState("");
@@ -244,7 +274,9 @@ const [
   async function loadVault(
     path: string
   ) {
-
+await window
+  .gardenOfMars
+  .setVaultPath(path);
 
     setArchivistAwake(false);
 
@@ -288,11 +320,8 @@ const [
 
 
     // Close old pages
-    setSelectedFile(null);
-
-    setFileText("");
-
-    setArtifactPath(null);
+    setTabs([]);
+setSelectedTabId(null);
 
 
   }
@@ -310,7 +339,10 @@ const [
       await window.gardenOfMars
         .openVault();
 
-
+console.log(
+  "🌌 Vault Selected:",
+  selected
+);
     if (!selected) {
 
       return;
@@ -368,8 +400,99 @@ const [
 
 
   }, []);
+useEffect(() => {
 
+  function closeMenu() {
 
+    setContextMenu(
+      null
+    );
+
+  }
+
+  window.addEventListener(
+    "click",
+    closeMenu
+  );
+
+  return () => {
+
+    window.removeEventListener(
+      "click",
+      closeMenu
+    );
+
+  };
+
+}, []);
+useEffect(() => {
+
+  if (
+    !currentTab?.editMode ||
+    !currentTab?.path ||
+    currentTab?.type !== "markdown"
+  ) {
+
+    return;
+
+  }
+
+  updateCurrentTab({
+    saveStatus: "unsaved"
+});
+
+  const timer =
+    setTimeout(
+      async () => {
+
+        try {
+
+          updateCurrentTab({
+    saveStatus: "saving"
+});
+
+          await window
+            .gardenOfMars
+            .saveFile(
+              currentTab?.path,
+              currentTab?.content
+            );
+
+          updateCurrentTab({
+    saveStatus: "saved"
+});
+
+          console.log(
+            "💾 Codex saved:",
+            currentTab?.path
+          );
+
+        }
+
+        catch (error) {
+
+          console.error(
+            "🔥 Save failed:",
+            error
+          );
+
+        }
+
+      },
+      2000
+    );
+
+  return () =>
+    clearTimeout(
+      timer
+    );
+
+}, [
+  currentTab?.content,
+  currentTab?.editMode,
+  currentTab?.path,
+  currentTab?.type
+]);
   // ===============================
   // Find a Folder's Codex
   // ===============================
@@ -769,7 +892,7 @@ console.log(
 
 
 async function findBacklinks(
-  target: VaultItem
+    target: VaultItem
 ): Promise<VaultItem[]> {
 
   const targetName =
@@ -835,176 +958,201 @@ async function findBacklinks(
   // ===============================
   // Open a File or Artifact
   // ===============================
+function closeTab(
 
-  async function openFile(
-    file: VaultItem
-  ) {
+    id: string
 
+) {
 
-    setSelectedFile(
-      file.name
+    const remaining = tabs.filter(
+
+        tab => tab.id !== id
+
     );
-setSelectedPath(
-  file.path
+
+    setTabs(
+
+        remaining
+
+    );
+
+    if (
+
+        id === selectedTabId
+
+    ) {
+
+        setSelectedTabId(
+
+            remaining.length
+
+                ? remaining[
+                    remaining.length - 1
+                  ].id
+
+                : null
+
+        );
+
+    }
+
+}
+  async function openFile(
+file: VaultItem
+) {
+
+    //------------------------------------------------
+    // Already open?
+    //------------------------------------------------
+
+    const existing = tabs.find(
+    tab => tab.path === file.path
 );
 
-    setArtifactPath(
-      null
+if (existing) {
+
+    setSelectedTabId(
+        existing.id
     );
 
+    return;
+
+}
+
+    
+
+    //------------------------------------------------
+    // Build new tab
+    //------------------------------------------------
 
     const extension =
-      file.name
-        .split(".")
-        .pop()
-        ?.toLowerCase();
+        file.name
+            .split(".")
+            .pop()
+            ?.toLowerCase();
 
+    let type: OpenTab["type"] =
+        "unknown";
 
-    // ===============================
-    // Markdown
-    // ===============================
+    let content = "";
+
+    let artifactData =
+        null;
+
+    let backlinks: VaultItem[] = [];
 
     if (
-      extension === "md"
+        extension === "md"
     ) {
 
+        type = "markdown";
 
-      const text =
-        await window.gardenOfMars
-          .readFile(
-            file.path
-          );
+        content =
+            await window
+            .gardenOfMars
+            .readFile(
+                file.path
+            );
 
-
-      setFileType(
-        "markdown"
-      );
-
-
-      setFileText(
-        text
-      );
-const linkedBy =
-  await findBacklinks(
-    file
-  );
-
-setBacklinks(
-  linkedBy
-);
-
-      console.log(
-        "📖 The Codex reveals:",
-        file.name
-      );
-
-
-      return;
-
+        backlinks =
+            await findBacklinks(
+                file
+            );
 
     }
 
-
-    // ===============================
-    // Images
-    // ===============================
-
-    if (
-      [
-        "png",
-        "jpg",
-        "jpeg",
-        "gif",
-        "webp"
-      ].includes(
-        extension ?? ""
-      )
+    else if (
+        extension === "pcs"
     ) {
 
+        type = "pcs";
 
-      const data =
-        await window.gardenOfMars
-          .readArtifact(
-            file.path
-          );
-
-
-      setFileType(
-        "image"
-      );
-
-
-      setArtifactPath(
-        data
-      );
-
-
-      console.log(
-        "🖼️ A painting is revealed:",
-        file.name
-      );
-
-
-      return;
-
+        content =
+            await window
+            .gardenOfMars
+            .readFile(
+                file.path
+            );
 
     }
 
+    else if (
 
-    // ===============================
-    // PDFs
-    // ===============================
+        [
+            "png",
+            "jpg",
+            "jpeg",
+            "gif",
+            "webp"
+        ].includes(
+            extension ?? ""
+        )
 
-    if (
-      extension === "pdf"
     ) {
 
+        type = "image";
 
-      const data =
-        await window.gardenOfMars
-          .readArtifact(
-            file.path
-          );
-
-
-      setFileType(
-        "pdf"
-      );
-
-
-      setArtifactPath(
-        data
-      );
-
-
-      console.log(
-        "📜 The Archivist retrieves an ancient scroll:",
-        file.name
-      );
-
-
-      return;
-
+        artifactData =
+            await window
+            .gardenOfMars
+            .readArtifact(
+                file.path
+            );
 
     }
 
+    else if (
+        extension === "pdf"
+    ) {
 
-    // ===============================
-    // Unknown
-    // ===============================
+        type = "pdf";
 
-    setFileType(
-      "unknown"
+        artifactData =
+            await window
+            .gardenOfMars
+            .readArtifact(
+                file.path
+            );
+
+    }
+
+    const newTab: OpenTab = {
+
+        id: crypto.randomUUID(),
+
+        name: file.name,
+
+        path: file.path,
+
+        type,
+
+        content,
+
+        artifactData,
+
+        backlinks,
+
+        editMode: false,
+
+        saveStatus: "saved"
+
+    };
+
+    setTabs(
+        previous => [
+
+            ...previous,
+
+            newTab
+
+        ]
     );
 
-
-    console.warn(
-      "❓ Unknown artifact:",
-      file.name
+    setSelectedTabId(
+        newTab.id
     );
 
-
-  }
+}
 
 
 
@@ -1151,7 +1299,21 @@ function getOpenDepth(
             id={`vault-item-${item.path}`}
 
             className="vault-item"
+onContextMenu={(event) => {
 
+  event.preventDefault();
+
+  setContextMenu({
+
+    x: event.clientX,
+
+    y: event.clientY,
+
+    item
+
+  });
+
+}}
             style={{
 
               marginLeft:
@@ -1312,9 +1474,9 @@ function scrollToVaultItem(
 
 } 
 const breadcrumbs =
-  selectedPath
+  currentTab?.path
 
-    ? selectedPath
+    ? currentTab?.path
         .replace(/\\/g, "/")
         .split("/")
         .map(
@@ -1412,11 +1574,271 @@ async function navigateBreadcrumb(
 
 }
 
+async function deleteItem(
+  item: VaultItem
+) {
+
+  await window.gardenOfMars
+    .deleteItem(
+      item.path
+    );
+
+  await loadVault(
+    vault!
+  );
+
+}
+async function createItem() {
+
+  if (
+    !createModal ||
+    !newItemName.trim()
+  ) {
+    return;
+  }
+
+  const parent =
+    createModal.parent;
+
+  const targetFolder =
+    parent.type === "folder"
+      ? parent.path
+      : parent.path.substring(
+          0,
+          parent.path.lastIndexOf(
+            "\\"
+          )
+        );
+
+  let filePath = "";
+
+  let content = "";
+
+  if (
+    createModal.type === "folder"
+  ) {
+
+    await window
+      .gardenOfMars
+      .createFolder(
+        `${targetFolder}\\${newItemName}`
+      );
+
+  }
+
+  else if (
+    createModal.type === "markdown"
+  ) {
+
+    filePath =
+      `${targetFolder}\\${newItemName}.md`;
+
+    content =
+      `# ${newItemName}\n`;
+
+    await window
+      .gardenOfMars
+      .createFile(
+        filePath,
+        content
+      );
+
+  }
+
+  else {
+
+    filePath =
+      `${targetFolder}\\${newItemName}.pcs`;
+
+    content =
+`---
+overview:
+  name: ${newItemName}
+  ancestry:
+  profession:
+  age:
+
+classes:
+  - name:
+    level: 1
+
+stats:
+  str: 10
+  dex: 10
+  con: 10
+  int: 10
+  wis: 10
+  cha: 10
+
+skills:
+
+  athletics:
+    proficiency: none
+
+  carryingCapacity:
+    proficiency: none
+
+  pushDragLift:
+    proficiency: none
+
+  highJump:
+    proficiency: none
+
+  longJump:
+    proficiency: none
+
+  acrobatics:
+    proficiency: none
+
+  movementSpeed:
+    proficiency: none
+
+  sleightOfHand:
+    proficiency: none
+
+  stealth:
+    proficiency: none
+
+  animalHandling:
+    proficiency: none
+
+  insight:
+    proficiency: none
+
+  medicine:
+    proficiency: none
+
+  perception:
+    proficiency: none
+
+  survival:
+    proficiency: none
+
+  arcana:
+    proficiency: none
+
+  history:
+    proficiency: none
+
+  investigation:
+    proficiency: none
+
+  nature:
+    proficiency: none
+
+  religion:
+    proficiency: none
+
+  deception:
+    proficiency: none
+
+  persuasion:
+    proficiency: none
+
+  performance:
+    proficiency: none
+
+  intimidation:
+    proficiency: none
+
+  maxHp:
+    proficiency: none
+
+  damageReduction:
+    proficiency: none
+
+savingThrows:
+
+  str:
+    proficiency: none
+
+  dex:
+    proficiency: none
+
+  con:
+    proficiency: none
+
+  int:
+    proficiency: none
+
+  wis:
+    proficiency: none
+
+  cha:
+    proficiency: none
+
+wallet:
+  cp: 0
+  sp: 0
+  gp: 0
+  pp: 0
+
+equipment: []
+
+knownSpells: []
+
+preparedSpells: []
+
+appearance:
+  height:
+  hair:
+  eyes:
+  skin:
+  features:
+  palette:
+
+---
+
+# Backstory
+
+# Connections
+
+# Notes
+`;
+
+    await window
+      .gardenOfMars
+      .createFile(
+        filePath,
+        content
+      );
+
+  }
+
+  setCreateModal(
+    null
+  );
+
+  setNewItemName(
+    ""
+  );
+
+  await loadVault(
+    vault!
+  );
+
+}
   return (
 
-    <ArchivistContext.Provider
-      value={vaultIndex}
-    >
+    <TabContext.Provider
+
+value={{
+
+tabs,
+
+selectedTabId,
+
+setTabs,
+
+setSelectedTabId
+
+}}
+
+>
+
+<ArchivistContext.Provider
+value={vaultIndex}
+>
 
       <div
         className="app"
@@ -1628,6 +2050,21 @@ async function navigateBreadcrumb(
          <div
   key={item.path}
   className="vault-item"
+  onContextMenu={(event) => {
+
+  event.preventDefault();
+
+  setContextMenu({
+
+    x: event.clientX,
+
+    y: event.clientY,
+
+    item
+
+  });
+
+}}
   onClick={async () => {
 
     if (item.type === "file") {
@@ -1760,150 +2197,268 @@ if (codex) {
 
         <main className="reader">
 
+    <TabBar
+        tabs={tabs}
+        selectedTabId={selectedTabId}
+        setSelectedTabId={setSelectedTabId}
+        closeTab={closeTab}
+    />
 
-          {
-            selectedFile ? (
+    {currentTab ? (
 
-              <div className="reader-content">
-<div className="breadcrumbs">
+        <>
 
-  {
-    breadcrumbs.map(
-      (
-        crumb,
-        index
-      ) => (
+            <div className="reader-header">
 
-        <span
+                <div className="reader-toolbar">
 
-  key={index}
+                    <h2>{currentTab.name}</h2>
 
-  onClick={() => {
+                    {(
+    currentTab.type === "markdown" ||
+    currentTab.type === "pcs"
+) && (
 
-    navigateBreadcrumb(
-      crumb.path
-    );
+        <button
 
-  }}
+            className="mode-toggle"
 
-  style={{
-    cursor: "pointer"
-  }}
+            onClick={() => {
 
->
+                updateCurrentTab({
 
-  {crumb.name}
+                    editMode:
+                        !currentTab.editMode
 
-  {
-    index <
-    breadcrumbs.length - 1
-    &&
-    " > "
-  }
+                });
 
-</span>
+            }}
 
-      )
+        >
+
+            {
+
+                currentTab.editMode
+                    ? "📖 Read Mode"
+                    : "✏️ Write Mode"
+
+            }
+
+        </button>
+
     )
-  }
-
-</div>
-
-                <h2>
-
-                  {selectedFile}
-
-                </h2>
-
-
-                {
-  fileType === "markdown" ? (
-
-    <MarkdownRenderer
-      content={fileText}
-      followThread={followThread}
-    />
-
-  ) : fileType === "image" || fileType === "pdf" ? (
-
-    <ArtifactViewer
-      type={fileType}
-      data={artifactPath}
-      name={selectedFile}
-    />
-
-  ) : (
-
-    <p>
-      ❓ This artifact cannot be displayed.
-    </p>
-
-  )
 }
-{
-  backlinks.length > 0 && (
 
-    <div className="backlinks">
+                </div>
 
-      <h3>
-        🔗 Referenced By
-      </h3>
+                <div className="breadcrumbs">
 
-      {
-        backlinks.map(
-          link => (
+                    {
+                        breadcrumbs.map(
+                            (crumb, index) => (
 
-            <div
+                                <span
+                                    key={index}
+                                    onClick={() => {
 
-              key={link.path}
+                                        navigateBreadcrumb(
+                                            crumb.path
+                                        );
 
-              className="backlink-item"
+                                    }}
+                                    style={{
+                                        cursor: "pointer"
+                                    }}
+                                >
 
-              onClick={() =>
-                openFile(link)
-              }
+                                    {crumb.name}
 
-            >
+                                    {
+                                        index <
+                                            breadcrumbs.length - 1 &&
+                                        " > "
+                                    }
 
-              📖 {link.name}
+                                </span>
+
+                            )
+                        )
+                    }
+
+                </div>
 
             </div>
 
-          )
-        )
-      }
-
-    </div>
-
-  )
-}
-
-              </div>
-
-            )
-
-            : (
-
-              <div
-                className="empty-reader"
-              >
+            <div className="reader-content">
 
                 {
-                  loading
+    currentTab.type === "markdown" ? (
+
+        currentTab.editMode ? (
+
+            <div>
+
+                <div className="save-status">
+
+                    {
+                        currentTab.saveStatus === "saved"
+                            ? "✅ Saved"
+                            : currentTab.saveStatus === "saving"
+                            ? "💾 Saving..."
+                            : "✏️ Unsaved Changes"
+                    }
+
+                </div>
+
+                <CodexEditor
+
+                    value={currentTab.content}
+
+                    onChange={(value) => {
+
+                        updateCurrentTab({
+
+                            content: value
+
+                        });
+
+                    }}
+
+                />
+
+            </div>
+
+        ) : (
+
+            <MarkdownRenderer
+
+                content={
+                    currentTab.content ?? ""
+                }
+
+                followThread={
+                    followThread
+                }
+
+            />
+
+        )
+
+    ) : currentTab.type === "pcs" ? (
+
+        <PCSRenderer
+    content={currentTab.content ?? ""}
+    filePath={currentTab.path}
+    followThread={followThread}
+    editMode={currentTab.editMode}
+    onSave={(newContent) => {
+
+        updateCurrentTab({
+
+            content: newContent
+
+        });
+
+    }}
+/>
+
+    ) : currentTab.type === "image" ||
+         currentTab.type === "pdf" ? (
+
+        <ArtifactViewer
+
+            type={currentTab.type as any}
+
+            data={
+                currentTab.artifactData
+            }
+
+            name={
+                currentTab.name
+            }
+
+        />
+
+    ) : (
+
+        <p>
+
+            ❓ This artifact cannot be displayed.
+
+        </p>
+
+    )
+}
+
+                {
+
+                    currentTab.backlinks?.length > 0 && (
+
+                        <div className="backlinks">
+
+                            <h3>
+
+                                🔗 Referenced By
+
+                            </h3>
+
+                            {
+
+                                currentTab.backlinks.map(
+
+                                    link => (
+
+                                        <div
+
+                                            key={link.path}
+
+                                            className="backlink-item"
+
+                                            onClick={() =>
+                                                openFile(link)
+                                            }
+
+                                        >
+
+                                            📖 {link.name}
+
+                                        </div>
+
+                                    )
+
+                                )
+
+                            }
+
+                        </div>
+
+                    )
+
+                }
+
+            </div>
+
+        </>
+
+    ) : (
+
+        <div className="empty-reader">
+
+            {
+
+                loading
 
                     ? "Awakening the World Engine..."
 
                     : "Select a page to begin reading your universe."
-                }
 
+            }
 
-              </div>
+        </div>
 
-            )
-          }
+    )}
 
-
-        </main>
+</main>
 
 
         {/* ===============================
@@ -1921,9 +2476,190 @@ if (codex) {
 
 
       </div>
+      {
+  createModal && (
 
+    <div className="modal-backdrop">
+
+      <div className="create-modal">
+
+        <h3>
+
+          Create New {
+
+            createModal.type === "folder"
+              ? "Folder"
+              : createModal.type === "markdown"
+              ? "Markdown Page"
+              : "Character Sheet"
+
+          }
+
+        </h3>
+
+        <input
+
+          value={newItemName}
+
+          onChange={(event) => {
+
+            setNewItemName(
+              event.target.value
+            );
+
+          }}
+
+          placeholder="Name"
+
+        />
+
+        <div className="modal-buttons">
+
+          <button
+            onClick={createItem}
+          >
+            Create
+          </button>
+
+          <button
+            onClick={() =>
+              setCreateModal(null)
+            }
+          >
+            Cancel
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  )
+}
+{
+  contextMenu && (
+
+    <div
+
+      className="context-menu"
+
+      style={{
+
+        left: contextMenu.x,
+
+        top: contextMenu.y
+
+      }}
+
+    >
+
+      <div
+
+        className="context-menu-item"
+
+        onClick={() => {
+
+          setCreateModal({
+  type: "folder",
+  parent: contextMenu.item
+});
+
+          setContextMenu(
+            null
+          );
+
+        }}
+
+      >
+
+        📁 New Folder
+
+      </div>
+
+      <div
+
+        className="context-menu-item"
+
+        onClick={() => {
+
+          setCreateModal({
+  type: "markdown",
+  parent: contextMenu.item
+});
+
+          setContextMenu(
+            null
+          );
+
+        }}
+
+      >
+
+        📖 New Markdown Page
+
+      </div>
+
+      <div
+
+        className="context-menu-item"
+
+        onClick={() => {
+
+          setCreateModal({
+  type: "pcs",
+  parent: contextMenu.item
+});
+
+          setContextMenu(
+            null
+          );
+
+        }}
+
+      >
+
+        👤 New Character Sheet
+
+      </div>
+
+      <div
+        className="context-menu-divider"
+      />
+
+      <div
+
+        className="context-menu-item"
+
+        style={{
+          color: "#ff6666"
+        }}
+
+        onClick={() => {
+
+          deleteItem(
+            contextMenu.item
+          );
+
+          setContextMenu(
+            null
+          );
+
+        }}
+
+      >
+
+        🗑 Delete
+
+      </div>
+
+    </div>
+
+  )
+}
 
     </ArchivistContext.Provider>
+</TabContext.Provider>
 
   );
 

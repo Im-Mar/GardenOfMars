@@ -10,38 +10,38 @@ function WeaveLink({
   onOpen,
 }: Props) {
 
-  function handleClick() {
+  function handleClick(
+  event?: React.MouseEvent
+) {
 
-    console.log(
-      "🕸️ The Weave was touched:",
-      {
-        display: text,
-        target: target,
-      }
-    );
+  event?.stopPropagation();
 
+  onOpen(target);
 
-    onOpen(target);
-
-  }
+}
 
 
   return (
     <span
-      className="weave-link"
-      onClick={handleClick}
-      role="button"
-      tabIndex={0}
+  className="weave-link"
+  onClick={(event) =>
+    handleClick(event)
+  }
+  onKeyDown={(event) => {
 
-      onKeyDown={(event) => {
-        if (
-          event.key === "Enter" ||
-          event.key === " "
-        ) {
-          handleClick();
-        }
-      }}
-    >
+  event.stopPropagation();
+
+  if (
+    event.key === "Enter" ||
+    event.key === " "
+  ) {
+
+    handleClick();
+
+  }
+
+}}
+>
       {text}
     </span>
   );
