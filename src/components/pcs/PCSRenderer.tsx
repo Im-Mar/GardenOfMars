@@ -2,16 +2,21 @@ import { useEffect, useState } from "react";
 import * as yaml from "js-yaml";
 import {
   parseFeatures
-} from "../utils/parseFeatures";
+} from "../../utils/parseFeatures";
 import MarkdownRenderer
-from "./MarkdownRenderer";
+from "../MarkdownRenderer";
 import {
   getUnlockedFeatures
-} from "../utils/getUnlockedFeatures";
-import { useArchivist } from "../context/ArchivistContext";
+} from "../../utils/getUnlockedFeatures";
+import { useArchivist } from "../../context/ArchivistContext";
 import CollapsibleSection
-from "./CollapsibleSection";
+from "../CollapsibleSection";
+import {
 
+    resourceCalculator
+
+} from "../../resources/resourceCalculator";
+import PCSResources from "./resources/PCSResources";
 type Props = {
 
     content: string;
@@ -45,6 +50,14 @@ const [
   setPCSData
 ] = useState<any>(null);
 
+// PCS data resources are stored on pcsData.resources; use characterResources
+// (calculated) when rendering. Remove unused 'resources' to avoid warnings.
+
+const characterResources =
+    resourceCalculator(
+        pcsData
+    );
+
 const [
   notesText,
   setNotesText
@@ -62,6 +75,7 @@ const [
   unlockedFeatures,
   setUnlockedFeatures
 ] = useState<any[]>([]);
+
   // ===============================
   // Split YAML + Notes
   // ===============================
@@ -260,6 +274,8 @@ const stats =
   const skills =
   pcsData?.skills || {};
 
+
+
   // ===============================
   // Player Level
   // ===============================
@@ -403,7 +419,29 @@ function updateClassName(
   );
 
 }
+function updateResource(
+    key: string,
+    value: any
+) {
 
+    setPCSData(
+        (previous: any) => ({
+
+            ...previous,
+
+            resources: {
+
+                ...previous.resources,
+
+                [key]: value
+
+            }
+
+        })
+    );
+
+}
+ 
 
     
 function updateClassLevel(
@@ -1127,6 +1165,48 @@ function getSkillEffect(
 }
 
       </section>
+
+      <CollapsibleSection
+    title="Resources"
+    defaultOpen={true}
+>
+
+    <PCSResources
+
+        resources={characterResources}
+
+        commitResource={(
+
+            id,
+
+            amount
+
+        ) => {
+
+            const current =
+
+                pcsData.resources?.[id] ?? 0;
+
+            updateResource(
+
+                id,
+
+                Math.max(
+
+                    0,
+
+                    current + amount
+
+                )
+
+            );
+
+        }}
+
+    />
+
+</CollapsibleSection>
+
       <CollapsibleSection
   title="Ancestry"
   defaultOpen={false}
@@ -1169,75 +1249,84 @@ function getSkillEffect(
   {
 
     unlockedFeatures.map(
-      (
-        classData: any,
-        index: number
-      ) => (
 
-        <div
-          key={index}
-          style={{
-            marginBottom: "16px",
-          }}
+    (classData: any, index: number) => (
+
+        <CollapsibleSection
+
+            key={index}
+
+            title={`${classData.className} (Lv ${classData.level})`}
+
+            defaultOpen={false}
+
         >
 
-          <h4>
-
             {
-              classData.className
+
+                classData.features.map(
+
+                    (
+
+                        feature: any,
+
+                        featureIndex: number
+
+                    ) => (
+
+                        <CollapsibleSection
+
+                            key={featureIndex}
+
+                            title={
+
+                                <MarkdownRenderer
+
+                                    content={feature.name}
+
+                                    followThread={
+
+                                        followThread ??
+
+                                        (() => {})
+
+                                    }
+
+                                />
+
+                            }
+
+                            defaultOpen={false}
+
+                        >
+
+                            <MarkdownRenderer
+
+                                content={feature.body}
+
+                                followThread={
+
+                                    followThread ??
+
+                                    (() => {})
+
+                                }
+
+                            />
+
+                        </CollapsibleSection>
+
+                    )
+
+                )
+
             }
 
-            {" "}
+        </CollapsibleSection>
 
-            (Lvl {
-
-              classData.level
-
-            })
-
-          </h4>
-
-          {
-
-            classData.features.map(
-  (
-    feature: any,
-    featureIndex: number
-  ) => (
-
-    <CollapsibleSection
-  key={featureIndex}
-  title={
-    <MarkdownRenderer
-  content={feature.name}
-  followThread={
-    followThread ??
-    (() => {})
-  }
-/>
-  }
-  defaultOpen={false}
->
-
-      <MarkdownRenderer
-        content={feature.body}
-        followThread={
-  followThread ??
-  (() => {})
-}
-      />
-
-    </CollapsibleSection>
-
-  )
-)
-
-          }
-
-        </div>
-
-      )
     )
+
+)
 
   }
 
@@ -1393,379 +1482,105 @@ function getSkillEffect(
       {/* Stats */}
       {/* ====================== */}
 
-      <section
-        className="pcs-card"
-      >
+      <CollapsibleSection
 
-        <h3>
-          Stats
-        </h3>
+    title="Stats"
 
-        <div>
+    defaultOpen={true}
 
-  <strong>
-    STR:
-  </strong>
+>
 
-  {" "}
+    <div className="stats-grid">
 
-  {
+        {[
+            ["str", "STR"],
+            ["dex", "DEX"],
+            ["con", "CON"],
+            ["int", "INT"],
+            ["wis", "WIS"],
+            ["cha", "CHA"]
+        ].map(([key, label]) => (
 
-    editMode ? (
+            <div
+                key={key}
+                className="stat-card"
+            >
 
-      <input
+                <strong>{label}</strong>
 
-        type="number"
+                <div>
 
-        value={
-          stats.str ?? 10
-        }
+                    {editMode ? (
 
-        onChange={(event) =>
+                        <input
 
-          updateStat(
-            "str",
-            Number(
-              event.target.value
-            )
-          )
+                            type="number"
 
-        }
+                            value={stats[key] ?? 10}
 
-      />
+                            onChange={(event) =>
 
-    ) : (
+                                updateStat(
 
-      <>
+                                    key,
 
-        {stats.str}
+                                    Number(event.target.value)
 
-        {" ("}
+                                )
 
-        {
+                            }
 
-          formatMod(
-            getModifier(
-              stats.str || 10
-            )
-          )
+                        />
 
-        }
+                    ) : (
 
-        {")"}
+                        <>
 
-      </>
+                            {stats[key]}
 
-    )
+                            {" ("}
 
-  }
+                            {formatMod(
 
-</div>
+                                getModifier(
 
-        <div>
+                                    stats[key] || 10
 
-  <strong>
-    DEX:
-  </strong>
+                                )
 
-  {" "}
+                            )}
 
-  {
+                            {")"}
 
-    editMode ? (
+                        </>
 
-      <input
+                    )}
 
-        type="number"
+                </div>
 
-        value={
-          stats.dex ?? 10
-        }
+            </div>
 
-        onChange={(event) =>
+        ))}
 
-          updateStat(
-            "dex",
-            Number(
-              event.target.value
-            )
-          )
+    </div>
 
-        }
+    <div className="proficiency-bonus">
 
-      />
+        <span>
 
-    ) : (
+            Proficiency Bonus
 
-      <>
+        </span>
 
-        {stats.dex}
+        <strong>
 
-        {" ("}
+            +{proficiencyBonus}
 
-        {
+        </strong>
 
-          formatMod(
-            getModifier(
-              stats.dex || 10
-            )
-          )
+    </div>
 
-        }
-
-        {")"}
-
-      </>
-
-    )
-
-  }
-
-</div>
-        <div>
-
-  <strong>
-    CON:
-  </strong>
-
-  {" "}
-
-  {
-
-    editMode ? (
-
-      <input
-
-        type="number"
-
-        value={
-          stats.con ?? 10
-        }
-
-        onChange={(event) =>
-
-          updateStat(
-            "con",
-            Number(
-              event.target.value
-            )
-          )
-
-        }
-
-      />
-
-    ) : (
-
-      <>
-
-        {stats.con}
-
-        {" ("}
-
-        {
-
-          formatMod(
-            getModifier(
-              stats.con || 10
-            )
-          )
-
-        }
-
-        {")"}
-
-      </>
-
-    )
-
-  }
-
-</div>
-
-        <div>
-
-  <strong>
-    INT:
-  </strong>
-
-  {" "}
-
-  {
-
-    editMode ? (
-
-      <input
-
-        type="number"
-
-        value={
-          stats.int ?? 10
-        }
-
-        onChange={(event) =>
-
-          updateStat(
-            "int",
-            Number(
-              event.target.value
-            )
-          )
-
-        }
-
-      />
-
-    ) : (
-
-      <>
-
-        {stats.int}
-
-        {" ("}
-
-        {
-
-          formatMod(
-            getModifier(
-              stats.int || 10
-            )
-          )
-
-        }
-
-        {")"}
-
-      </>
-
-    )
-
-  }
-
-</div>
-        <div>
-
-  <strong>
-    WIS:
-  </strong>
-
-  {" "}
-
-  {
-
-    editMode ? (
-
-      <input
-
-        type="number"
-
-        value={
-          stats.wis ?? 10
-        }
-
-        onChange={(event) =>
-
-          updateStat(
-            "wis",
-            Number(
-              event.target.value
-            )
-          )
-
-        }
-
-      />
-
-    ) : (
-
-      <>
-
-        {stats.wis}
-
-        {" ("}
-
-        {
-
-          formatMod(
-            getModifier(
-              stats.wis || 10
-            )
-          )
-
-        }
-
-        {")"}
-
-      </>
-
-    )
-
-  }
-
-</div>
-
-        <div>
-
-  <strong>
-    CHA:
-  </strong>
-
-  {" "}
-
-  {
-
-    editMode ? (
-
-      <input
-
-        type="number"
-
-        value={
-          stats.cha ?? 10
-        }
-
-        onChange={(event) =>
-
-          updateStat(
-            "cha",
-            Number(
-              event.target.value
-            )
-          )
-
-        }
-
-      />
-
-    ) : (
-
-      <>
-
-        {stats.cha}
-
-        {" ("}
-
-        {
-
-          formatMod(
-            getModifier(
-              stats.cha || 10
-            )
-          )
-
-        }
-
-        {")"}
-
-      </>
-
-    )
-
-  }
-
-</div>
-
-      </section>
+</CollapsibleSection>
       
 <CollapsibleSection
   title="Skills"

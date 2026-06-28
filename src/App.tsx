@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import PCSRenderer from "./components/PCSRenderer";
+import PCSRenderer from "./components/pcs/PCSRenderer";
 import MarkdownRenderer from "./components/MarkdownRenderer";
 import ArtifactViewer from "./components/ArtifactViewer";
 import TabBar from "./components/TabBar";
@@ -1772,6 +1772,24 @@ wallet:
   sp: 0
   gp: 0
   pp: 0
+
+resources:
+
+  hp: 0
+
+  tempHp: 0
+
+  ki: 0
+
+  spellPoints: 0
+
+  rage: 0
+
+  sorceryPoints: 0
+
+  lifeSaves: 0
+
+  deathSaves: 0
 
 equipment: []
 
