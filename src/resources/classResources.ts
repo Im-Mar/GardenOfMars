@@ -4,34 +4,63 @@ import {
 
 } from "./resourceRegistry";
 
+
 import type {
 
     CharacterResource
 
 } from "./resourceCalculator";
 
+
+import type {
+
+    ResourceValues
+
+} from "./createResource";
+
+
+export type CharacterClassResourceInput = {
+
+    name?: string;
+
+    level?: number;
+
+};
+
+
 export function getClassResources(
 
-    cls: any,
+    cls:
+        CharacterClassResourceInput,
 
-    resources: any
+    resources:
+        ResourceValues
 
 ): CharacterResource[] {
 
     const level =
-        cls.level || 0;
+        cls.level ??
+        0;
+
 
     const name =
-        cls.name?.toLowerCase() || "";
+        cls.name
+            ?.toLowerCase() ??
+        "";
+
 
     const builder =
-        resourceRegistry[name];
+        resourceRegistry[
+            name
+        ];
+
 
     if (!builder) {
 
         return [];
 
     }
+
 
     return builder(
 

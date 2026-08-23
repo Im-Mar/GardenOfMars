@@ -39,14 +39,16 @@ function ArtifactViewer({
   if (type === "pdf") {
 
     return (
-      <iframe
-        src={data}
-        className="artifact-pdf"
-        title={name ?? "PDF"}
-      />
+
+        <iframe
+            src={data}
+            title={name ?? "PDF"}
+            className="artifact-pdf"
+        />
+
     );
 
-  }
+}
 
 
   return null;

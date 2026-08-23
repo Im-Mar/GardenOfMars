@@ -1,0 +1,536 @@
+/* =========================================================
+   Initiative / Combat Window
+   ========================================================= */
+
+.combat-backdrop {
+    box-sizing: border-box;
+    padding: 20px;
+
+    align-items: center;
+    justify-content: center;
+
+    overflow: hidden;
+}
+
+
+.initiative-window {
+    box-sizing: border-box;
+
+    width: min(900px, calc(100vw - 40px));
+    max-width: 900px;
+
+    max-height: calc(100vh - 40px);
+
+    display: flex;
+    flex-direction: column;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+
+.combat-window-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+
+    background: inherit;
+
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+
+.combat-window-header h2 {
+    margin: 0;
+}
+
+
+.combat-window-header > button {
+    width: 36px;
+    height: 36px;
+
+    flex: 0 0 auto;
+
+    padding: 0;
+}
+
+
+.combat-round-label {
+    margin-top: 4px;
+
+    opacity: 0.72;
+}
+
+
+.combat-panel {
+    margin-bottom: 14px;
+    padding: 12px;
+
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+}
+
+
+.combat-panel h3 {
+    margin-top: 0;
+}
+
+
+.combat-inline-row {
+    display: flex;
+    gap: 8px;
+}
+
+
+.combat-inline-row select {
+    flex: 1;
+}
+
+
+.combat-manual-grid {
+    display: grid;
+    grid-template-columns:
+        minmax(180px, 2fr)
+        repeat(3, minmax(90px, 1fr));
+
+    gap: 8px;
+
+    margin-bottom: 10px;
+}
+
+
+.combat-manual-grid label,
+.initiative-edit-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    font-size: 0.82rem;
+}
+
+
+.combat-manual-grid input,
+.initiative-edit-grid input,
+.combat-inline-row select {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+
+.combat-toolbar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+
+    margin-bottom: 12px;
+}
+
+
+.combat-error {
+    margin-bottom: 12px;
+    padding: 10px;
+
+    border: 1px solid currentColor;
+    border-radius: 6px;
+}
+
+
+.combat-empty {
+    opacity: 0.7;
+}
+
+
+/* =========================================================
+   Initiative Rows
+   ========================================================= */
+
+.initiative-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+
+.initiative-entry {
+    display: grid;
+    grid-template-columns:
+        36px
+        minmax(0, 1fr)
+        auto;
+
+    gap: 10px;
+    align-items: center;
+
+    padding: 10px;
+
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 8px;
+}
+
+
+.initiative-entry-active {
+    border-width: 2px;
+}
+
+
+.initiative-position {
+    text-align: center;
+
+    font-weight: 700;
+}
+
+
+.initiative-entry-main {
+    min-width: 0;
+}
+
+
+.initiative-name-button {
+    margin-bottom: 7px;
+    padding: 0;
+
+    border: 0;
+    background: transparent;
+
+    font: inherit;
+    font-weight: 700;
+
+    text-align: left;
+    cursor: pointer;
+}
+
+
+.initiative-name-button:disabled {
+    cursor: default;
+}
+
+
+.initiative-edit-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(3, minmax(80px, 120px));
+
+    gap: 7px;
+}
+
+
+.initiative-entry-actions {
+    display: flex;
+    gap: 5px;
+}
+
+
+.initiative-entry-actions button {
+    min-width: 34px;
+}
+
+
+/* =========================================================
+   PCS Active Turn Tracker
+   ========================================================= */
+
+.pcs-turn-tracker {
+    margin-bottom: 14px;
+    padding: 12px;
+
+    border: 2px solid currentColor;
+    border-radius: 10px;
+}
+
+
+.pcs-turn-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+
+    margin-bottom: 10px;
+}
+
+
+.pcs-turn-header > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+
+.pcs-turn-header span {
+    font-size: 0.86rem;
+    opacity: 0.75;
+}
+
+
+.end-turn-button {
+    white-space: nowrap;
+}
+
+
+.turn-resource-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(
+            5,
+            minmax(110px, 1fr)
+        );
+
+    gap: 8px;
+}
+
+
+.turn-resource {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    padding: 8px;
+
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 7px;
+}
+
+
+.turn-resource > span {
+    font-size: 0.78rem;
+    opacity: 0.72;
+}
+
+
+.turn-resource > strong {
+    min-height: 2.2em;
+}
+
+
+.turn-free-note {
+    margin-top: 8px;
+
+    font-size: 0.82rem;
+    opacity: 0.7;
+}
+
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+
+@media (max-width: 850px) {
+
+    .combat-manual-grid {
+        grid-template-columns:
+            1fr
+            1fr;
+    }
+
+
+    .turn-resource-grid {
+        grid-template-columns:
+            1fr
+            1fr;
+    }
+
+}
+
+
+@media (max-width: 560px) {
+
+    .combat-inline-row {
+        flex-direction: column;
+    }
+
+
+    .combat-manual-grid,
+    .initiative-edit-grid,
+    .turn-resource-grid {
+        grid-template-columns:
+            1fr;
+    }
+
+
+    .initiative-entry {
+        grid-template-columns:
+            28px
+            minmax(0, 1fr);
+    }
+
+
+    .initiative-entry-actions {
+        grid-column: 2;
+    }
+
+
+    .pcs-turn-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+}
+
+
+/* =========================================================
+   Sidebar Combat / Roller Tools
+   ========================================================= */
+
+.sidebar-tool-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    margin: 4px 0 10px;
+}
+
+
+.sidebar-tool-button {
+    width: 34px;
+    height: 34px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 0;
+
+    border-radius: 7px;
+
+    font-size: 17px;
+    line-height: 1;
+
+    cursor: pointer;
+}
+
+
+.sidebar-tool-button:hover {
+    transform: translateY(-1px);
+}
+
+
+.sidebar-combat-button {
+    font-size: 18px;
+}
+
+
+/* =========================================================
+   Active Combatant Resource Card
+   ========================================================= */
+
+.active-combat-resource-card {
+    margin: 0 0 14px;
+    padding: 12px;
+
+    border: 2px solid currentColor;
+    border-radius: 10px;
+}
+
+
+.active-combat-resource-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    margin-bottom: 10px;
+}
+
+
+.active-combat-resource-header > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+
+.active-combat-resource-header > div > span {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    opacity: 0.7;
+}
+
+
+.active-combat-resource-header > div > strong {
+    font-size: 1.15rem;
+}
+
+
+.active-combat-resource-header > span {
+    font-size: 0.86rem;
+    opacity: 0.76;
+}
+
+
+.active-combat-resource-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(
+            7,
+            minmax(80px, 1fr)
+        );
+
+    gap: 7px;
+}
+
+
+.active-combat-resource {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    min-width: 0;
+    padding: 8px;
+
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 7px;
+}
+
+
+.active-combat-resource > span {
+    font-size: 0.72rem;
+    opacity: 0.68;
+}
+
+
+.active-combat-resource > strong {
+    font-size: 0.95rem;
+    overflow-wrap: anywhere;
+}
+
+
+.active-combat-resource-note {
+    margin-top: 8px;
+
+    font-size: 0.8rem;
+    opacity: 0.7;
+}
+
+
+@media (max-width: 900px) {
+
+    .active-combat-resource-grid {
+        grid-template-columns:
+            repeat(
+                4,
+                minmax(90px, 1fr)
+            );
+    }
+
+}
+
+
+@media (max-width: 560px) {
+
+    .active-combat-resource-grid {
+        grid-template-columns:
+            repeat(
+                2,
+                minmax(100px, 1fr)
+            );
+    }
+
+}

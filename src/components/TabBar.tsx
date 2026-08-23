@@ -70,9 +70,7 @@ function SortableTab({
 
         transform,
 
-        transition,
-
-        isDragging
+        transition
 
     } = useSortable({
 

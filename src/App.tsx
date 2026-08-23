@@ -1,114 +1,254 @@
-import { useState, useEffect } from "react";
-import PCSRenderer from "./components/pcs/PCSRenderer";
-import MarkdownRenderer from "./components/MarkdownRenderer";
-import ArtifactViewer from "./components/ArtifactViewer";
+import {
+    lazy,
+    Suspense,
+    useCallback,
+    useDeferredValue,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
+
+import "./App.css";
+
 import TabBar from "./components/TabBar";
-import { findThread } from "./utils/Archivist";
+import VaultExplorer from "./components/VaultExplorer";
+
+
+const PCSRenderer =
+    lazy(
+        () =>
+            import(
+                "./components/pcs/PCSRenderer"
+            )
+    );
+
+
+const MarkdownRenderer =
+    lazy(
+        () =>
+            import(
+                "./components/MarkdownRenderer"
+            )
+    );
+
+
+const ArtifactViewer =
+    lazy(
+        () =>
+            import(
+                "./components/ArtifactViewer"
+            )
+    );
+
+
+const CodexEditor =
+    lazy(
+        () =>
+            import(
+                "./components/CodexEditor"
+            )
+    );
+
+
+const RollWindow =
+    lazy(
+        () =>
+            import(
+                "./components/Roller/RollWindow"
+            )
+    );
+
+
+const InitiativePage =
+    lazy(
+        () =>
+            import(
+                "./components/Combat/InitiativePage"
+            )
+    );
 
 import ArchivistContext from "./context/ArchivistContext";
-import CodexEditor
-from "./components/CodexEditor";
-import "./App.css";
 import TabContext from "./context/TabContext";
-import type { OpenTab }
-from "./context/TabContext";
 
-// ===============================
-// The Stars of the Universe
-// ===============================
+import type { OpenTab } from "./context/TabContext";
+import type { VaultItem } from "./types/VaultItem";
 
-type VaultItem = {
+import { buildArchivistIndex } from "./utils/ArchivistIndex";
+import { findThread } from "./utils/Archivist";
 
-  name: string;
+import {
+    loadVaultIndexCache,
+    pruneVaultIndex,
+    saveVaultIndexCache,
+    vaultIndexSignature,
+} from "./utils/VaultIndexCache";
 
-  path: string;
+import {
+    getVaultFastIndex,
+    normalizeVaultPathKey,
+    searchVaultByName,
+} from "./tags/vaultFastIndex";
 
-  type: "file" | "folder";
+import {
+    resolveVaultReference,
+} from "./tags/tagVaultResolver";
 
-  links?: string[];
-
-  children?: VaultItem[];
-
-  expanded?: boolean;
-
-};
-// ===============================
-// Render the World Tree
-// ===============================
+import { useRoll } from "./context/RollContext";
+import { useCombat } from "./context/CombatContext";
 
 
 
-// ===============================
-// The World Engine
-// ===============================
+function uniquePaths(
+    paths: string[]
+): string[] {
+
+    const seen =
+        new Set<string>();
+
+
+    return paths.filter(
+        path => {
+
+            const key =
+                normalizeVaultPathKey(
+                    path
+                );
+
+
+            if (
+                seen.has(
+                    key
+                )
+            ) {
+
+                return false;
+
+            }
+
+
+            seen.add(
+                key
+            );
+
+
+            return true;
+
+        }
+    );
+
+}
+
 
 function App() {
 
 
   // ===============================
-  // State
-  // ===============================
+// State
+// ===============================
 
-
-  // The current universe
-  const [vault, setVault] =
+const [vault, setVault] =
     useState<string | null>(null);
-const [
-  createModal,
-  setCreateModal
-] = useState<{
-  type:
-    "folder" |
-    "markdown" |
-    "pcs";
-  parent: VaultItem;
-} | null>(null);
 
-const [
-  newItemName,
-  setNewItemName
-] = useState("");
-
-  // The visible World Tree
-  const [contents, setContents] =
+const [contents, setContents] =
     useState<VaultItem[]>([]);
-  // Context menu
-  const [
-  contextMenu,
-  setContextMenu
-] = useState<{
-  x: number;
-  y: number;
-  item: VaultItem;
-} | null>(null);
 
-  // The Archivist's complete map
-  const [vaultIndex, setVaultIndex] =
+const [vaultIndex, setVaultIndex] =
     useState<VaultItem[]>([]);
 
 
-  // Current page/artifact
-  const [tabs, setTabs] =
-useState<OpenTab[]>([]);
+const fastVaultIndex =
+    useMemo(
+        () =>
+            getVaultFastIndex(
+                vaultIndex
+            ),
+        [vaultIndex]
+    );
 
-const [
-selectedTabId,
-setSelectedTabId
-] =
-useState<string | null>(
-null
-);
+
+const [loading, setLoading] =
+    useState(true);
+
+const [archivistAwake, setArchivistAwake] =
+    useState(false);
+
+
+const vaultLoadGenerationRef =
+    useRef(0);
+const {
+        openRollWindow,
+        rollWindowOpen,
+        closeRollWindow,
+    } = useRoll();
+
+const {
+        initiativeWindowOpen,
+        openInitiativeWindow,
+        closeInitiativeWindow,
+    } = useCombat();
+
+const [search, setSearch] =
+    useState("");
+
+
+const deferredSearch =
+    useDeferredValue(
+        search
+    );
+
+
+const searchResults =
+    useMemo(
+        () =>
+            searchVaultByName(
+                vaultIndex,
+                deferredSearch,
+                50
+            ),
+        [
+            deferredSearch,
+            vaultIndex,
+        ]
+    );
+
+
+const [highlightedPath, setHighlightedPath] =
+    useState<string | null>(null);
+
+const [sidebarOpen, setSidebarOpen] =
+    useState(true);
+
+const [sidebarWidth, setSidebarWidth] =
+    useState(300);
+
+const [vaultHeight, setVaultHeight] =
+    useState(350);
+
+const [tabs, setTabs] =
+    useState<OpenTab[]>([]);
+
+const [selectedTabId, setSelectedTabId] =
+    useState<string | null>(null);
+
 const currentTab =
-tabs.find(
-tab => tab.id === selectedTabId
-);
-function updateCurrentTab(
+    useMemo(
+        () =>
+            tabs.find(
+                tab =>
+                    tab.id ===
+                    selectedTabId
+            ),
+        [
+            tabs,
+            selectedTabId,
+        ]
+    );
+const updateCurrentTab = useCallback((
     updates: Partial<OpenTab>
-) {
+) => {
 
-    if (!selectedTabId) {
-        return;
-    }
+    if (!selectedTabId) return;
 
     setTabs(previous =>
 
@@ -127,144 +267,38 @@ function updateCurrentTab(
 
     );
 
-}
-  // Search
-  const [search, setSearch] =
-    useState("");
-
-
-  // Is the Archivist awake?
-  const [archivistAwake, setArchivistAwake] =
-    useState(false);
-
-    //Highlighted Path
+}, [selectedTabId]);
 const [
-  highlightedPath,
-  setHighlightedPath
-] = useState<string | null>(
-  null
-);
+    contextMenu,
+    setContextMenu
+] = useState<{
+    x:number;
+    y:number;
+    item:VaultItem;
+} | null>(null);
 
-  // Loading state
-  const [loading, setLoading] =
-    useState(true);
+const [
+    createModal,
+    setCreateModal
+] = useState<{
+    type:"folder"|"markdown"|"pcs";
+    parent:VaultItem;
+} | null>(null);
+const [
+    renameModal,
+    setRenameModal
+] = useState<{
+    item: VaultItem;
+} | null>(null);
 
-
-  // ===============================
-  // Library Shelf
-  // ===============================
-
-
-  // Is the shelf open?
-  const [
-    sidebarOpen,
-    setSidebarOpen
-  ] = useState(true);
-
-
-  // Shelf width
-  const [
-    sidebarWidth,
-    setSidebarWidth
-  ] = useState(300);
-
-
-  // Vault panel height
-  const [
-  vaultHeight,
-  setVaultHeight
-] = useState(350);
-
-
-  // ===============================
-  // Search the Cosmos
-  // ===============================
-
-
-  const searchResults =
-    search
-      ? vaultIndex
-          .map((item) => {
-
-            const name =
-              item.name.toLowerCase();
-
-
-            const query =
-              search.toLowerCase();
-
-
-            let score = 0;
-
-
-            if (name === query) {
-
-              score = 100;
-
-            }
-
-            else if (
-              name.startsWith(query)
-            ) {
-
-              score = 75;
-
-            }
-
-            else if (
-              name.includes(query)
-            ) {
-
-              score = 50;
-
-            }
-
-            else {
-
-              return null;
-
-            }
-
-
-            // Favor Codex pages
-            if (
-              name.endsWith(".md")
-            ) {
-
-              score += 25;
-
-            }
-
-
-            return {
-
-              item,
-              score,
-
-            };
-
-          })
-
-
-          .filter(Boolean)
-
-
-          .sort(
-            (a, b) =>
-              b!.score - a!.score
-          )
-
-
-          .slice(0, 50)
-
-
-          .map(
-            result => result!.item
-          )
-
-
-      : [];
-
+const [
+    renameValue,
+    setRenameValue
+] = useState("");
+const [
+    newItemName,
+    setNewItemName
+] = useState("");
 
   // ===============================
   // Load a World
@@ -272,60 +306,373 @@ const [
 
 
   async function loadVault(
-    path: string
+    path: string,
+    forceRefresh = false
   ) {
-await window
-  .gardenOfMars
-  .setVaultPath(path);
+    const generation =
+        vaultLoadGenerationRef.current +
+        1;
 
-    setArchivistAwake(false);
-
-
-    const files =
-      await window.gardenOfMars
-        .readDirectory(path);
+    vaultLoadGenerationRef.current =
+        generation;
 
 
-    setVault(path);
-
-
-    setContents(files);
-
-
-    window.gardenOfMars
-      .scanVault(path)
-
-      .then((index) => {
-
-
-        setVaultIndex(index);
-
-
-        console.log(
-          "🌌 Archivist indexed:",
-          index.length,
-          "stars."
+    await window
+        .gardenOfMars
+        .setVaultPath(
+            path
         );
 
 
-        setArchivistAwake(true);
+    if (
+        generation !==
+        vaultLoadGenerationRef.current
+    ) {
+        return;
+    }
 
 
-        console.log(
-          "✨ The Archivist awakens."
+    setArchivistAwake(
+        false
+    );
+
+    setLoading(
+        true
+    );
+
+    setVault(
+        path
+    );
+
+    setTabs(
+        []
+    );
+
+    setSelectedTabId(
+        null
+    );
+
+
+    /*
+     * Root folder listing and the persistent metadata index are
+     * independent. Load them together so the first usable paint
+     * is not held behind a recursive vault scan.
+     */
+    const [
+        files,
+        cached,
+    ] =
+        await Promise.all([
+            window
+                .gardenOfMars
+                .readDirectory(
+                    path
+                ),
+
+            loadVaultIndexCache(
+                path
+            ),
+        ]);
+
+
+    if (
+        generation !==
+        vaultLoadGenerationRef.current
+    ) {
+        return;
+    }
+
+
+    setContents(
+        files
+    );
+
+
+    let currentSignature =
+        "";
+
+
+    if (
+        cached?.items.length
+    ) {
+        const cachedIndex =
+            pruneVaultIndex(
+                cached.items
+            );
+
+
+        currentSignature =
+            vaultIndexSignature(
+                cachedIndex
+            );
+
+
+        setVaultIndex(
+            cachedIndex
         );
 
+        buildArchivistIndex(
+            cachedIndex
+        );
 
-      });
+        setArchivistAwake(
+            true
+        );
+    }
 
 
-    // Close old pages
-    setTabs([]);
-setSelectedTabId(null);
+    /*
+     * The root tree is usable now. Loading should describe whether
+     * the vault can be used, not whether a background freshness scan
+     * has finished.
+     */
+    setLoading(
+        false
+    );
 
 
-  }
+    const refreshIndex =
+        async () => {
+            try {
+                const rawIndex =
+                    await window
+                        .gardenOfMars
+                        .scanVault(
+                            path
+                        );
 
+
+                if (
+                    generation !==
+                    vaultLoadGenerationRef.current
+                ) {
+                    return;
+                }
+
+
+                const freshIndex =
+                    pruneVaultIndex(
+                        rawIndex
+                    );
+
+
+                const freshSignature =
+                    vaultIndexSignature(
+                        freshIndex
+                    );
+
+
+                if (
+                    freshSignature !==
+                    currentSignature
+                ) {
+                    setVaultIndex(
+                        freshIndex
+                    );
+
+                    buildArchivistIndex(
+                        freshIndex
+                    );
+
+                    currentSignature =
+                        freshSignature;
+                }
+
+
+                await saveVaultIndexCache(
+                    path,
+                    freshIndex
+                );
+
+
+                if (
+                    generation ===
+                    vaultLoadGenerationRef.current
+                ) {
+                    setArchivistAwake(
+                        true
+                    );
+                }
+            }
+            catch (error) {
+                console.error(
+                    "Failed to refresh vault index:",
+                    error
+                );
+
+
+                /*
+                 * A valid cache is still fully usable when a background
+                 * refresh fails. With no cache, leave the Archivist asleep
+                 * so reference navigation does not pretend the index exists.
+                 */
+                if (
+                    cached?.items.length &&
+                    generation ===
+                        vaultLoadGenerationRef.current
+                ) {
+                    setArchivistAwake(
+                        true
+                    );
+                }
+            }
+        };
+
+
+    if (
+        !cached?.items.length ||
+        forceRefresh
+    ) {
+        /*
+         * No cache means we need one initial scan.
+         *
+         * A manually opened/reselected vault is also treated as an
+         * explicit refresh request.
+         *
+         * IMPORTANT: normal application restore with a valid cache
+         * performs NO recursive scan at startup. v15's delayed scan
+         * could still monopolize Electron's main process and make the
+         * app feel slower even though React had already painted.
+         */
+        void refreshIndex();
+    }
+    else {
+        console.log(
+            "⚡ Vault restored from cache; automatic recursive scan skipped."
+        );
+    }
+}
+
+function mergeChildren(
+
+    oldChildren: VaultItem[],
+
+    newChildren: VaultItem[]
+
+): VaultItem[] {
+
+    return newChildren.map(newItem => {
+
+        const oldItem = oldChildren.find(
+
+            child => child.path === newItem.path
+
+        );
+
+        if (!oldItem) {
+
+            return newItem;
+
+        }
+
+        return {
+
+            ...newItem,
+
+            expanded:
+                oldItem.expanded ?? false,
+
+            children:
+
+                oldItem.children &&
+
+                newItem.type === "folder"
+
+                    ? mergeChildren(
+
+                        oldItem.children,
+
+                        newItem.children ?? []
+
+                    )
+
+                    : oldItem.children
+
+        };
+
+    });
+
+}
+
+async function refreshFolder(
+
+    folderPath: string
+
+) {
+
+    async function update(
+
+        items: VaultItem[]
+
+    ): Promise<VaultItem[]> {
+
+        const updated: VaultItem[] = [];
+
+        for (const item of items) {
+
+            if (item.path === folderPath) {
+
+                const latestChildren =
+
+                    await window.gardenOfMars.readDirectory(
+
+                        folderPath
+
+                    );
+
+                updated.push({
+
+                    ...item,
+
+                    expanded: true,
+
+                    children: mergeChildren(
+
+                        item.children ?? [],
+
+                        latestChildren
+
+                    )
+
+                });
+
+            }
+
+            else if (item.children) {
+
+                updated.push({
+
+                    ...item,
+
+                    children: await update(
+
+                        item.children
+
+                    )
+
+                });
+
+            }
+
+            else {
+
+                updated.push(item);
+
+            }
+
+        }
+
+        return updated;
+
+    }
+
+    setContents(
+
+        await update(contents)
+
+    );
+
+}
 
   // ===============================
   // Open a New World
@@ -350,7 +697,10 @@ console.log(
     }
 
 
-    await loadVault(selected);
+    await loadVault(
+        selected,
+        true
+    );
 
 
     await window.gardenOfMars
@@ -384,13 +734,18 @@ console.log(
       if (lastVault) {
 
         await loadVault(
-          lastVault
+          lastVault,
+          false
         );
 
       }
+      else {
 
+        setLoading(
+            false
+        );
 
-      setLoading(false);
+      }
 
 
     }
@@ -436,10 +791,6 @@ useEffect(() => {
     return;
 
   }
-
-  updateCurrentTab({
-    saveStatus: "unsaved"
-});
 
   const timer =
     setTimeout(
@@ -491,7 +842,8 @@ useEffect(() => {
   currentTab?.content,
   currentTab?.editMode,
   currentTab?.path,
-  currentTab?.type
+  currentTab?.type,
+  updateCurrentTab
 ]);
   // ===============================
   // Find a Folder's Codex
@@ -682,282 +1034,10 @@ console.log(
   );
 
 }
-    // ===============================
-  // Expand / Collapse Folders
-  // ===============================
+   
 
-  async function toggleFolder(
-    folderPath: string
-  ) {
 
 
-    async function updateItems(
-      items: VaultItem[]
-    ): Promise<VaultItem[]> {
-
-
-      const updated: VaultItem[] = [];
-
-
-      for (const item of items) {
-
-
-        // Found the target folder
-        if (
-          item.path === folderPath
-        ) {
-
-
-          // Collapse
-          if (
-            item.expanded
-          ) {
-
-
-            updated.push({
-
-              ...item,
-
-              expanded: false,
-
-            });
-
-
-          }
-
-
-          // Expand
-          else {
-
-
-            const children =
-              item.children ??
-              await window.gardenOfMars
-                .readDirectory(
-                  item.path
-                );
-
-
-            // Open the folder's Codex
-            const codex =
-              findCodexPage(
-                item,
-                children
-              );
-
-
-            if (codex) {
-
-
-              console.log(
-                "📖 The Archivist discovers a Codex:",
-                codex.name
-              );
-
-
-              await openFile(
-                codex
-              );
-
-
-            }
-
-
-            updated.push({
-
-              ...item,
-
-              expanded: true,
-
-              children,
-
-            });
-
-
-          }
-
-
-        }
-
-
-        // Continue searching children
-        else {
-
-
-          updated.push({
-
-            ...item,
-
-
-            children:
-              item.children
-                ? await updateItems(
-                    item.children
-                  )
-                : undefined,
-
-          });
-
-
-        }
-
-
-      }
-
-
-      return updated;
-
-
-    }
-
-
-    const tree =
-      await updateItems(
-        contents
-      );
-
-
-    setContents(
-      tree
-    );
-
-
-  }
-
-
-
-  // ===============================
-  // Reveal a Folder from Search
-  // ===============================
-
-  async function revealFolder(
-  folderPath: string
-) {
-
-  async function expandPath(
-    items: VaultItem[]
-  ): Promise<VaultItem[]> {
-
-    return Promise.all(
-      items.map(
-        async (item) => {
-
-          if (
-            folderPath.startsWith(
-              item.path
-            ) &&
-            item.type === "folder"
-          ) {
-
-            const children =
-              item.children ??
-              await window.gardenOfMars
-                .readDirectory(
-                  item.path
-                );
-
-            return {
-
-              ...item,
-
-              expanded: true,
-
-              children:
-                await expandPath(
-                  children
-                ),
-
-            };
-
-          }
-
-          return item;
-
-        }
-      )
-    );
-
-  }
-
-  const updated =
-    await expandPath(
-      contents
-    );
-
-  setContents(
-    updated
-  );
-
-}
-
-
-async function findBacklinks(
-    target: VaultItem
-): Promise<VaultItem[]> {
-
-  const targetName =
-    target.name
-      .replace(/\.[^/.]+$/, "")
-      .toLowerCase();
-
-  const matches: VaultItem[] = [];
-
-  for (const item of vaultIndex) {
-
-    if (
-      item.type !== "file" ||
-      !item.name.endsWith(".md")
-    ) {
-      continue;
-    }
-
-    try {
-
-      const text =
-        await window.gardenOfMars
-          .readFile(
-            item.path
-          );
-
-      const lower =
-        text.toLowerCase();
-
-      if (
-
-        lower.includes(
-          `[[${targetName}]]`
-        ) ||
-
-        lower.includes(
-          `![[${targetName}]]`
-        )
-
-      ) {
-
-        matches.push(
-          item
-        );
-
-      }
-
-    }
-
-    catch (error) {
-
-      console.error(
-        error
-      );
-
-    }
-
-  }
-
-  return matches;
-
-}
-  // ===============================
-  // Open a File or Artifact
-  // ===============================
 function closeTab(
 
     id: string
@@ -997,9 +1077,11 @@ function closeTab(
     }
 
 }
-  async function openFile(
-file: VaultItem
-) {
+  const openFile =
+    useCallback(
+        async (
+            file: VaultItem
+        ) => {
 
     //------------------------------------------------
     // Already open?
@@ -1054,11 +1136,43 @@ if (existing) {
                 file.path
             );
 
-        backlinks =
-            await findBacklinks(
-                file
+        const backlinkPaths =
+            uniquePaths(
+                await window
+                    .gardenOfMars
+                    .getBacklinks(
+                        file.name.replace(
+                            /\.[^/.]+$/,
+                            ""
+                        )
+                    )
             );
 
+
+        backlinks =
+            backlinkPaths
+                .map(
+                    (
+                        path:
+                            string
+                    ) =>
+
+                        fastVaultIndex
+                            .byPath
+                            .get(
+                                normalizeVaultPathKey(
+                                    path
+                                )
+                            )
+
+                )
+                .filter(
+                    (
+                        item
+                    ): item is VaultItem =>
+                        item !==
+                        undefined
+                );
     }
 
     else if (
@@ -1152,327 +1266,82 @@ if (existing) {
         newTab.id
     );
 
-}
-
+        },
+        [
+            tabs,
+            fastVaultIndex,
+        ]
+    );
 
 
   // ===============================
   // Follow the Threads of the Weave
   // ===============================
 
-  async function followThread(
-    name: string
-  ) {
-
-
-    if (
-      !archivistAwake
-    ) {
-
-
-      console.warn(
-        "🌌 The Archivist is still charting the stars."
-      );
-
-
-      return;
-
-
-    }
-
-
-    console.log(
-      "🕸️ The Weave seeks:",
-      name
-    );
-
-
-    const target =
-      findThread(
-        vaultIndex,
-        name
-      );
-
-
-    if (!target) {
-
-
-      console.warn(
-        "❌ The Weave cannot find:",
-        name
-      );
-
-
-      return;
-
-
-    }
-
-
-    console.log(
-      "🚪 The Archivist reveals:",
-      {
-        name: target.name,
-        path: target.path,
-      }
-    );
-
-
-    await openFile(
-      target
-    );
-
-
-  }
-  
-    // ===============================
-  // The World Engine
-  // ===============================
-function getOpenDepth(
-  itemPath: string,
-  items: VaultItem[]
-): number {
-
-  let depth = 0;
-
-  function scan(
-    entries: VaultItem[]
-  ) {
-
-    for (const item of entries) {
-
-      if (
-        item.type === "folder" &&
-        item.expanded &&
-        itemPath.startsWith(
-          item.path
-        )
-      ) {
-
-        depth++;
-
-      }
-
-      if (
-        item.children
-      ) {
-
-        scan(
-          item.children
-        );
-
-      }
-
-    }
-
-  }
-
-  scan(items);
-
-  return depth;
-
-}
-  function renderItems(
-
-  items: VaultItem[],
-
-  depth = 0
-
-) {
-
-  return items.map(
-
-    (item) => {
-
-      const openDepth =
-        getOpenDepth(
-          item.path,
-          contents
-        );
-
-      return (
-
-        <div key={item.path}>
-
-          <div
-
-            id={`vault-item-${item.path}`}
-
-            className="vault-item"
-onContextMenu={(event) => {
-
-  event.preventDefault();
-
-  setContextMenu({
-
-    x: event.clientX,
-
-    y: event.clientY,
-
-    item
-
-  });
-
-}}
-            style={{
-
-              marginLeft:
-                `${depth * 18}px`,
-
-              background:
-                highlightedPath === item.path
-                  ? "rgba(212,175,55,0.25)"
-                  : undefined,
-
-              border:
-                highlightedPath === item.path
-                  ? "1px solid #d4af37"
-                  : undefined,
-
-              borderLeft:
-                openDepth > 0
-                  ? `${openDepth * 2}px solid #d4af37`
-                  : undefined,
-
-              paddingLeft:
-                `${8 + openDepth * 2}px`,
-
-              boxShadow:
-                openDepth > 0
-                  ? `0 0 ${openDepth * 4}px rgba(212,175,55,0.35)`
-                  : undefined
-
-            }}
-
-            onClick={async () => {
-
-              if (
-                item.type === "folder"
-              ) {
-
-                await toggleFolder(
-                  item.path
-                );
-
-              }
-
-              else {
-
-                await openFile(
-                  item
-                );
-
-              }
-
-            }}
-
-          >
-
-            {
-
-              item.type === "folder"
-
-                ? (
-
-                  <span
-                    style={{
-                      color:
-                        item.expanded
-                          ? "#d4af37"
-                          : "#888",
-
-                      fontWeight:
-                        item.expanded
-                          ? "bold"
-                          : "normal"
-                    }}
-                  >
-
-                    {
-                      item.expanded
-                        ? "▼"
-                        : "▶"
-                    }
-
-                  </span>
-
-                )
-
-                : item.name.endsWith(".md")
-
-                ? "📖"
-
-                : item.name.endsWith(".png") ||
-                  item.name.endsWith(".jpg") ||
-                  item.name.endsWith(".jpeg") ||
-                  item.name.endsWith(".webp") ||
-                  item.name.endsWith(".gif")
-
-                ? "🖼️"
-
-                : item.name.endsWith(".pdf")
-
-                ? "📜"
-
-                : "📄"
+  const followThread =
+    useCallback(
+        async (
+            name: string
+        ) => {
+
+            if (
+                !archivistAwake
+            ) {
+
+                return;
 
             }
 
-            {" "}
 
-            {item.name}
+            const resolved =
+                resolveVaultReference(
+                    name,
+                    vaultIndex
+                );
 
-          </div>
 
-          {
+            const target =
+                resolved.status ===
+                    "resolved"
+                    ? resolved.item as
+                        VaultItem
+                    : findThread(
+                        vaultIndex,
+                        name
+                    );
 
-            item.expanded &&
-            item.children &&
 
-            renderItems(
-              item.children,
-              depth + 1
-            )
+            if (!target) {
 
-          }
+                console.warn(
+                    "❌ The Weave cannot find:",
+                    name
+                );
 
-        </div>
+                return;
 
-      );
+            }
 
-    }
 
-  );
+            await openFile(
+                target
+            );
 
-}
-function scrollToVaultItem(
-  path: string
-) {
+        },
+        [
+            archivistAwake,
+            vaultIndex,
+            openFile,
+        ]
+    );
 
-  requestAnimationFrame(() => {
 
-    const element =
-      document.getElementById(
-        `vault-item-${path}`
-      );
+    // ===============================
+  // The World Engine
+  // ===============================
 
-    if (!element) {
-
-      return;
-
-    }
-
-    element.scrollIntoView({
-
-      behavior: "smooth",
-
-      block: "center"
-
-    });
-
-  });
-
-} 
+  
+ 
 const breadcrumbs =
   currentTab?.path
 
@@ -1526,39 +1395,28 @@ async function navigateBreadcrumb(
 
   }
 
-  setHighlightedPath(
-    item.path
-  );
+  
 
-  if (
-    item.type === "folder"
-  ) {
-
-    await revealFolder(
-      item.path
-    );
+  if (item.type === "folder") {
 
     const children =
-      await window.gardenOfMars
-        .readDirectory(
-          item.path
+        await window.gardenOfMars.readDirectory(
+            item.path
         );
 
     const codex =
-      findCodexPage(
-        item,
-        children
-      );
+        findCodexPage(
+            item,
+            children
+        );
 
     if (codex) {
 
-      await openFile(
-        codex
-      );
+        await openFile(codex);
 
     }
 
-  }
+}
 
   else {
 
@@ -1568,12 +1426,52 @@ async function navigateBreadcrumb(
 
   }
 
-  scrollToVaultItem(
-    item.path
-  );
+  
 
 }
+async function renameItem() {
 
+    if (!renameModal) return;
+
+    const item =
+        renameModal.item;
+
+    const parent =
+        item.path.substring(
+            0,
+            item.path.lastIndexOf("\\")
+        );
+
+    const extension =
+        item.type === "file"
+
+            ? item.name.substring(
+                item.name.lastIndexOf(".")
+            )
+
+            : "";
+
+    const newPath =
+        `${parent}\\${renameValue}${extension}`;
+
+    await window.gardenOfMars.renameItem(
+        item.path,
+        newPath
+    );
+
+    setRenameModal(null);
+
+    setRenameValue("");
+
+    const parentFolder =
+    item.path.substring(
+        0,
+        item.path.lastIndexOf("\\")
+    );
+
+await refreshFolder(parentFolder);
+
+}
 async function deleteItem(
   item: VaultItem
 ) {
@@ -1583,9 +1481,20 @@ async function deleteItem(
       item.path
     );
 
-  await loadVault(
-    vault!
-  );
+  const parentFolder =
+    item.type === "folder"
+
+        ? item.path.substring(
+            0,
+            item.path.lastIndexOf("\\")
+        )
+
+        : item.path.substring(
+            0,
+            item.path.lastIndexOf("\\")
+        );
+
+await refreshFolder(parentFolder);
 
 }
 async function createItem() {
@@ -1610,10 +1519,6 @@ async function createItem() {
           )
         );
 
-  let filePath = "";
-
-  let content = "";
-
   if (
     createModal.type === "folder"
   ) {
@@ -1630,10 +1535,10 @@ async function createItem() {
     createModal.type === "markdown"
   ) {
 
-    filePath =
+    const filePath =
       `${targetFolder}\\${newItemName}.md`;
 
-    content =
+    const content =
       `# ${newItemName}\n`;
 
     await window
@@ -1647,10 +1552,10 @@ async function createItem() {
 
   else {
 
-    filePath =
+    const filePath =
       `${targetFolder}\\${newItemName}.pcs`;
 
-    content =
+    const content =
 `---
 overview:
   name: ${newItemName}
@@ -1831,9 +1736,7 @@ appearance:
     ""
   );
 
-  await loadVault(
-    vault!
-  );
+  await refreshFolder(targetFolder);
 
 }
   return (
@@ -1914,282 +1817,42 @@ value={vaultIndex}
             Library Sidebar
         =============================== */}
 
-        <aside
-          className={
-            sidebarOpen
-              ? "sidebar"
-              : "sidebar closed"
-          }
-        >
+        
+          <VaultExplorer
+    sidebarOpen={sidebarOpen}
+    setSidebarOpen={setSidebarOpen}
 
+    vault={vault}
+    loading={loading}
 
-          {/* Library Header */}
+    openVault={openVault}
+    archivistAwake={archivistAwake}
+  
+    
 
-          <div className="sidebar-header">
+    search={search}
+    setSearch={setSearch}
+    searchResults={searchResults}
+    vaultIndex={vaultIndex}
 
+    contents={contents}
+    setContents={setContents}
 
-            <h3>
-              📚 Library
-            </h3>
+    highlightedPath={highlightedPath}
+    setHighlightedPath={setHighlightedPath}
 
+    openFile={openFile}
 
-            <button
-              className="sidebar-toggle"
-              onClick={() => {
+    findCodexPage={findCodexPage}
 
-                setSidebarOpen(false);
+    vaultHeight={vaultHeight}
+    startVaultResize={startVaultResize}
 
-              }}
-            >
+    setContextMenu={setContextMenu}
 
-              ◀
-
-            </button>
-
-
-          </div>
-
-
-          {/* Open Vault */}
-
-          <button
-            className="vault-button"
-            onClick={openVault}
-          >
-
-            Open Vault
-
-          </button>
-
-
-          {/* Archivist Status */}
-
-          {
-            vault && (
-
-              <p className="archivist-status">
-
-                {
-                  archivistAwake
-                    ? "✨ The Archivist is awake."
-                    : "🌌 The Archivist is charting the stars..."
-                }
-
-              </p>
-
-            )
-          }
-
-
-          {/* Vault Path */}
-
-          {
-            loading
-
-              ? (
-
-                <p className="vault-path">
-
-                  Searching the stars...
-
-                </p>
-
-              )
-
-              : vault
-
-              ? (
-
-                <p className="vault-path">
-
-                  {vault}
-
-                </p>
-
-              )
-
-              : (
-
-                <p className="vault-path">
-
-                  No world selected.
-
-                </p>
-
-              )
-
-          }
-
-
-          {/* Search */}
-
-          <input
-            className="search-bar"
-            type="text"
-            placeholder="🔎 Search the universe..."
-            value={search}
-            onChange={(event) => {
-
-              setSearch(
-                event.target.value
-              );
-
-            }}
-          />
-
-
-         {/* Search Results */}
-
-
-
-<div className="search-results">
-
-  <h3>
-    SEARCH RESULTS
-  </h3>
-
-  {
-    searchResults.length === 0 ? (
-
-      <p
-        style={{
-          color: "#666",
-          fontStyle: "italic"
-        }}
-      >
-        No search results.
-      </p>
-
-    ) : (
-
-      searchResults.map(
-        (item) => (
-
-         <div
-  key={item.path}
-  className="vault-item"
-  onContextMenu={(event) => {
-
-  event.preventDefault();
-
-  setContextMenu({
-
-    x: event.clientX,
-
-    y: event.clientY,
-
-    item
-
-  });
-
-}}
-  onClick={async () => {
-
-    if (item.type === "file") {
-
-      await openFile(item);
-
-    }
-
-    else {
-      setHighlightedPath(
-  item.path
-);
-setTimeout(() => {
-
-  setHighlightedPath(
-    null
-  );
-
-}, 5000);
-      await revealFolder(
-  item.path
-);
-
-scrollToVaultItem(
-  item.path
-);
-
-      const children =
-  await window.gardenOfMars
-    .readDirectory(
-      item.path
-    );
-
-const codex =
-  findCodexPage(
-    item,
-    children
-  );
-
-if (codex) {
-
-  await openFile(
-    codex
-  );
-
-}
-
-    }
-
-  }}
->
-
-  <span>
-
-    {item.type === "folder"
-      ? "📁 "
-      : item.name.endsWith(".md")
-      ? "📖 "
-      : item.name.endsWith(".pdf")
-      ? "📜 "
-      : "📄 "}
-
-  </span>
-
-  {item.name}
-
-</div>
-
-        )
-      )
-
-    )
-  }
-
-</div>
-
-
-<div
-  className="vault-resizer"
-  onMouseDown={startVaultResize}
+    openRollWindow={openRollWindow}
+    openInitiativeWindow={openInitiativeWindow}
 />
-
-
-<div
-  className="vault-contents"
-  style={{
-    height: `${vaultHeight}px`
-  }}
->
-
-            <h3>
-              VAULT
-            </h3>
-
-
-            {
-              renderItems(
-                contents
-              )
-            }
-
-
-          </div>
-
-
-        </aside>
-
 
         {/* ===============================
             Sidebar Resizer
@@ -2328,6 +1991,13 @@ if (codex) {
 
                 </div>
 
+                <Suspense
+                    fallback={
+                        <div>
+                            Loading editor...
+                        </div>
+                    }
+                >
                 <CodexEditor
 
                     value={currentTab.content}
@@ -2336,18 +2006,27 @@ if (codex) {
 
                         updateCurrentTab({
 
-                            content: value
+                            content: value,
+                            saveStatus: "unsaved"
 
                         });
 
                     }}
 
                 />
+                </Suspense>
 
             </div>
 
         ) : (
 
+            <Suspense
+                fallback={
+                    <div>
+                        Rendering page...
+                    </div>
+                }
+            >
             <MarkdownRenderer
 
                 content={
@@ -2357,14 +2036,27 @@ if (codex) {
                 followThread={
                     followThread
                 }
+                sourcePath={
+                    currentTab.path ??
+                    undefined
+                }
 
             />
+            </Suspense>
 
         )
 
     ) : currentTab.type === "pcs" ? (
 
+        <Suspense
+            fallback={
+                <div>
+                    Loading character...
+                </div>
+            }
+        >
         <PCSRenderer
+    key={currentTab.id}
     content={currentTab.content ?? ""}
     filePath={currentTab.path}
     followThread={followThread}
@@ -2372,20 +2064,26 @@ if (codex) {
     onSave={(newContent) => {
 
         updateCurrentTab({
-
             content: newContent
-
         });
 
     }}
 />
+        </Suspense>
 
     ) : currentTab.type === "image" ||
          currentTab.type === "pdf" ? (
 
+        <Suspense
+            fallback={
+                <div>
+                    Loading artifact...
+                </div>
+            }
+        >
         <ArtifactViewer
 
-            type={currentTab.type as any}
+            type={currentTab.type}
 
             data={
                 currentTab.artifactData
@@ -2396,6 +2094,7 @@ if (codex) {
             }
 
         />
+        </Suspense>
 
     ) : (
 
@@ -2422,13 +2121,18 @@ if (codex) {
 
                             {
 
-                                currentTab.backlinks.map(
+                                currentTab.backlinks
+                                    .map(
 
                                     link => (
 
                                         <div
 
-                                            key={link.path}
+                                            key={
+                                                normalizeVaultPathKey(
+                                                    link.path
+                                                )
+                                            }
 
                                             className="backlink-item"
 
@@ -2478,7 +2182,6 @@ if (codex) {
 
 </main>
 
-
         {/* ===============================
             Footer
         =============================== */}
@@ -2494,6 +2197,49 @@ if (codex) {
 
 
       </div>
+
+      {rollWindowOpen && (
+        <Suspense
+          fallback={
+            <div />
+          }
+        >
+          <RollWindow
+            onClose={closeRollWindow}
+          />
+        </Suspense>
+      )}
+
+      {initiativeWindowOpen && (
+        <Suspense
+          fallback={
+            <div />
+          }
+        >
+        <InitiativePage
+          onClose={closeInitiativeWindow}
+          onOpenPCS={(path) => {
+
+            const file =
+              vaultIndex.find(
+                item =>
+                  item.type === "file" &&
+                  item.path === path
+              );
+
+            if (file) {
+
+              void openFile(
+                file
+              );
+
+            }
+
+          }}
+        />
+        </Suspense>
+      )}
+
       {
   createModal && (
 
@@ -2554,6 +2300,61 @@ if (codex) {
     </div>
 
   )
+}
+{
+renameModal && (
+
+<div className="modal-backdrop">
+
+    <div className="create-modal">
+
+        <h3>
+
+            Rename Item
+
+        </h3>
+
+        <input
+
+            value={renameValue}
+
+            onChange={(event) =>
+
+                setRenameValue(
+                    event.target.value
+                )
+
+            }
+
+        />
+
+        <div className="modal-buttons">
+
+            <button
+                onClick={renameItem}
+            >
+
+                Rename
+
+            </button>
+
+            <button
+                onClick={() =>
+                    setRenameModal(null)
+                }
+            >
+
+                Cancel
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+)
 }
 {
   contextMenu && (
@@ -2644,7 +2445,29 @@ if (codex) {
       <div
         className="context-menu-divider"
       />
+<div
+    className="context-menu-item"
+    onClick={() => {
 
+        setRenameModal({
+            item: contextMenu.item
+        });
+
+        setRenameValue(
+            contextMenu.item.name.replace(
+                /\.[^/.]+$/,
+                ""
+            )
+        );
+
+        setContextMenu(null);
+
+    }}
+>
+
+    ✏ Rename
+
+</div>
       <div
 
         className="context-menu-item"

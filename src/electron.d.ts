@@ -1,60 +1,109 @@
 export {};
 
 type VaultItem = {
-  name: string;
+    name: string;
+    path: string;
+    type: "file" | "folder";
+    links?: string[];
+};
 
-  path: string;
+type RollRecord = {
+    id: string;
+    pcId?: string;
+    pcName?: string;
+    skill?: string;
+    label?: string;
 
-  type: "file" | "folder";
+    dice: string;
+    roll: number;
+    modifier: number;
+    modifierExpression?: string;
+    total: number;
 
-  // The Weave threads this star touches
-  links?: string[];
+    advantage?: boolean;
+    disadvantage?: boolean;
+
+    timestamp: number;
 };
 
 declare global {
-  interface Window {
-    gardenOfMars: {
-      setVaultPath: (
-    path: string
-) => Promise<boolean>;
-      openVault: () => Promise<string | null>;
-saveFile: (
-  path: string,
-  content: string
-) => Promise<boolean>;
-      readDirectory: (
-        path: string
-      ) => Promise<VaultItem[]>;
-scanVault: (
-  path: string
-) => Promise<VaultItem[]>;
-      readFile: (
-        path: string
-      ) => Promise<string>;
-      readArtifact: (
-  path: string
-) => Promise<string | null>;
-      saveSetting: (
-  key: string,
-  value: string
-) => Promise<void>;
-createFile: (
-  path: string,
-  content: string
-) => Promise<boolean>;
-findVaultFile: (
-  relativePath: string
-) => Promise<string | null>;
-createFolder: (
-  path: string
-) => Promise<boolean>;
+    interface Window {
+        gardenOfMars: {
+            setVaultPath: (
+                path: string
+            ) => Promise<boolean>;
 
-deleteItem: (
-  path: string
-) => Promise<boolean>;
-getSetting: (
-  key: string
-) => Promise<string | null>;
-    };
-  }
+            openVault: () => Promise<string | null>;
+
+            saveFile: (
+                path: string,
+                content: string
+            ) => Promise<boolean>;
+
+            readDirectory: (
+                path: string
+            ) => Promise<VaultItem[]>;
+
+            scanVault: (
+                path: string
+            ) => Promise<VaultItem[]>;
+
+            getBacklinks: (
+                page: string
+            ) => Promise<string[]>;
+
+            readFile: (
+                path: string
+            ) => Promise<string>;
+
+            readArtifact: (
+                path: string
+            ) => Promise<string | null>;
+
+            saveSetting: (
+                key: string,
+                value: string
+            ) => Promise<void>;
+
+            getSetting: (
+                key: string
+            ) => Promise<string | null>;
+
+            createFile: (
+                path: string,
+                content: string
+            ) => Promise<boolean>;
+
+            findVaultFile: (
+                relativePath: string
+            ) => Promise<string | null>;
+
+            createFolder: (
+                path: string
+            ) => Promise<boolean>;
+
+            renameItem: (
+                oldPath: string,
+                newPath: string
+            ) => Promise<boolean>;
+
+            deleteItem: (
+                path: string
+            ) => Promise<boolean>;
+
+            // ================================================
+            // Roll History
+            // ================================================
+
+            getRollHistory: () =>
+                Promise<RollRecord[]>;
+
+            addRollHistory: (
+                roll: RollRecord
+            ) => Promise<boolean>;
+
+            clearRollHistory: () =>
+                Promise<boolean>;
+        };
+    }
 }

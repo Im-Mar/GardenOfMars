@@ -2,10 +2,26 @@ import type {
     CharacterResource
 } from "./resourceCalculator";
 
-type RestoreType =
+
+export type RestoreType =
     | "none"
     | "short"
     | "long";
+
+
+export type ResourceValues =
+    Record<
+        string,
+        number | undefined
+    >;
+
+
+export type ResourceTable =
+    Record<
+        number,
+        number
+    >;
+
 
 type Options = {
 
@@ -15,12 +31,9 @@ type Options = {
 
     level: number;
 
-    table: Record<
-        number,
-        number
-    >;
+    table: ResourceTable;
 
-    resources: any;
+    resources: ResourceValues;
 
     restore: RestoreType;
 
@@ -29,6 +42,7 @@ type Options = {
     color: string;
 
 };
+
 
 export function createResource({
 
@@ -51,7 +65,9 @@ export function createResource({
 }: Options): CharacterResource {
 
     const maximum =
-        table[level] ?? 0;
+        table[level] ??
+        0;
+
 
     return {
 
@@ -65,7 +81,8 @@ export function createResource({
 
         maximum,
 
-        editable: true,
+        editable:
+            true,
 
         restoresOn:
             restore,

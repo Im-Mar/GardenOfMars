@@ -1,0 +1,147 @@
+/* =========================================================
+   PCS Rest Controls
+   ========================================================= */
+
+.pcs-rest-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    margin-bottom: 12px;
+    padding: 10px;
+
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+}
+
+
+.pcs-rest-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+
+.pcs-rest-button {
+    min-width: 130px;
+}
+
+
+.pcs-rest-summary {
+    display: grid;
+    grid-template-columns:
+        repeat(
+            2,
+            minmax(0, 1fr)
+        );
+
+    gap: 8px;
+}
+
+
+.pcs-rest-summary > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+
+    min-width: 0;
+    padding: 7px;
+
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+}
+
+
+.pcs-rest-summary strong {
+    font-size: 0.82rem;
+}
+
+
+.pcs-rest-summary span {
+    font-size: 0.78rem;
+    opacity: 0.72;
+}
+
+
+/* =========================================================
+   Hit Dice
+   ========================================================= */
+
+.pcs-hit-dice-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+
+.pcs-hit-die-row {
+    display: grid;
+    grid-template-columns:
+        minmax(130px, 1.5fr)
+        minmax(90px, 1fr)
+        minmax(70px, auto)
+        auto;
+
+    align-items: center;
+    gap: 10px;
+
+    padding: 10px;
+
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+}
+
+
+.pcs-hit-die-identity,
+.pcs-hit-die-count {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+
+.pcs-hit-die-identity span,
+.pcs-hit-die-count span {
+    font-size: 0.75rem;
+    opacity: 0.68;
+}
+
+
+.pcs-hit-die-notation {
+    font-weight: 700;
+    font-size: 1.05rem;
+    white-space: nowrap;
+}
+
+
+.pcs-hit-dice-note,
+.pcs-hit-dice-empty {
+    margin: 4px 0 0;
+
+    font-size: 0.8rem;
+    opacity: 0.7;
+}
+
+
+@media (max-width: 700px) {
+
+    .pcs-rest-summary {
+        grid-template-columns:
+            1fr;
+    }
+
+
+    .pcs-hit-die-row {
+        grid-template-columns:
+            1fr
+            1fr;
+    }
+
+
+    .pcs-hit-die-row button {
+        grid-column:
+            1 /
+            -1;
+    }
+
+}

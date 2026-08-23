@@ -4,13 +4,27 @@ import {
 
 } from "./createResource";
 
+
+import type {
+
+    ResourceValues
+
+} from "./createResource";
+
+
 import {
 
     spellPointTables
 
 } from "./resourceTables";
 
-import { getClassColor } from "../utils/getClassColor";
+
+import {
+
+    getClassColor
+
+} from "../utils/getClassColor";
+
 
 type SpellTable =
 
@@ -20,35 +34,75 @@ type SpellTable =
     | "paladin"
     | "warlock";
 
+
 export function createSpellResource(
 
     level: number,
 
-    resources: any,
+    resources:
+        ResourceValues,
 
     className: string,
 
-    table: SpellTable
+    table:
+        SpellTable
 
 ) {
 
+    const normalizedClassName =
+        className
+            .toLowerCase();
+
+
+    const isWarlock =
+        normalizedClassName ===
+            "warlock" ||
+        table ===
+            "warlock";
+
+
+    const id =
+        isWarlock
+
+            ? "warlockSpellPoints"
+
+            : "spellPoints";
+
+
     return createResource({
 
-        id: `${className.toLowerCase()}SpellPoints`,
+        id,
 
-        label: "Spell Points",
+        label:
+            isWarlock
+
+                ? "Warlock Spell Points"
+
+                : "Spell Points",
 
         level,
 
-        table: spellPointTables[table],
+        table:
+            spellPointTables[
+                table
+            ],
 
         resources,
 
-        restore: "long",
+        restore:
+            isWarlock
 
-        source: className,
+                ? "short"
 
-        color: getClassColor(className)
+                : "long",
+
+        source:
+            className,
+
+        color:
+            getClassColor(
+                className
+            )
 
     });
 

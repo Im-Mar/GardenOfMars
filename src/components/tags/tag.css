@@ -1,0 +1,267 @@
+.gom-tag {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 7px;
+
+    margin: 6px 4px;
+    padding: 9px 11px;
+
+    max-width: min(720px, 100%);
+    box-sizing: border-box;
+
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 9px;
+
+    vertical-align: middle;
+}
+
+.gom-tag-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.gom-tag-subject {
+    padding: 0;
+
+    border: 0;
+    background: transparent;
+
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+
+    cursor: pointer;
+}
+
+.gom-tag-title {
+    font-weight: 700;
+}
+
+.gom-tag-details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+
+    font-size: 0.9rem;
+}
+
+.gom-tag-detail {
+    display: inline-flex;
+    align-items: center;
+
+    padding: 3px 7px;
+
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+
+    white-space: normal;
+    opacity: 0.88;
+}
+
+.gom-tag-actions {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+}
+
+.gom-tag-use {
+    padding: 4px 10px;
+    font-weight: 700;
+}
+
+.gom-tag-result {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 5px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.gom-tag-roll-result {
+    display: block;
+}
+
+.gom-tag-roll-result strong,
+.gom-tag-work {
+    display: block;
+}
+
+.gom-tag-work {
+    font-size: 0.86rem;
+    opacity: 0.8;
+}
+
+.gom-tag-damage-type {
+    margin-top: 3px;
+    font-weight: 700;
+}
+
+.gom-tag-warning {
+    font-size: 0.8rem;
+    opacity: 0.7;
+}
+
+.tag-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.tag-dialog {
+    width: min(520px, calc(100vw - 40px));
+    max-height: calc(100vh - 40px);
+    overflow: auto;
+    padding: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 10px;
+    background: #171717;
+}
+
+.tag-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.tag-dialog-header h3 {
+    margin: 0;
+}
+
+.tag-dialog-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 14px;
+}
+
+.tag-selection-fieldset {
+    margin: 0 0 14px;
+    padding: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 7px;
+}
+
+.tag-selection-option {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 5px 0;
+}
+
+.tag-action-error {
+    margin: 10px 0;
+    padding: 9px;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+}
+
+.tag-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+@media (max-width: 600px) {
+    .gom-tag {
+        width: 100%;
+        box-sizing: border-box;
+    }
+}
+
+
+/* v2 tag grouping */
+.markdown-content p > .gom-tag:only-child {
+    display: flex;
+    width: fit-content;
+    min-width: min(420px, 100%);
+    margin-top: 8px;
+    margin-bottom: 8px;
+}
+
+.gom-tag-header {
+    min-height: 30px;
+}
+
+.gom-tag-actions {
+    margin-left: auto;
+}
+
+
+.tag-selection-text-row {
+    display: grid;
+    grid-template-columns: minmax(150px, 0.8fr) minmax(180px, 1.2fr);
+    align-items: center;
+    gap: 10px;
+    margin: 7px 0;
+}
+
+.tag-selection-text-row input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 8px;
+}
+
+
+.gom-tag-state-result {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    font-weight: 700;
+}
+
+
+/* ==========================================================
+   Vault-backed selection UI
+   ========================================================== */
+
+.tag-vault-selection {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tag-vault-selection-source,
+.tag-vault-selection-count,
+.tag-vault-selection-empty {
+    font-size: 0.82rem;
+    opacity: 0.72;
+}
+
+.tag-vault-selection-source code {
+    word-break: break-word;
+}
+
+.tag-vault-selection-search {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 9px;
+}
+
+.tag-vault-selection-list {
+    max-height: 320px;
+    overflow: auto;
+    padding-right: 4px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.tag-vault-selection-list .tag-selection-option {
+    padding: 5px 2px;
+}
+
+.tag-vault-selection-empty {
+    padding: 10px 0;
+}

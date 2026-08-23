@@ -6,11 +6,13 @@ import {
     createResource
 } from "./createResource";
 
+import type {
+    ResourceValues
+} from "./createResource";
+
 import {
     createSpellResource
 } from "./createSpellResource";
-
-import { getClassColor } from "../utils/getClassColor";
 
 import {
 
@@ -34,64 +36,58 @@ import {
 
 } from "./resourceTables";
 
-export const resourceRegistry: Record<
 
-    string,
-
+type ResourceBuilder =
     (
-
         level: number,
+        resources:
+            ResourceValues
+    ) => CharacterResource[];
 
-        resources: any
 
-    ) => CharacterResource[]
-
-> = {
-
-    //--------------------------------
-    // Barbarian
-    //--------------------------------
+export const resourceRegistry:
+    Record<
+        string,
+        ResourceBuilder
+    > = {
 
     barbarian: (
-
         level,
-
         resources
-
     ) => [
 
         createResource({
 
-            id: "rage",
+            id:
+                "rage",
 
-            label: "Rages",
+            label:
+                "Rages",
 
             level,
 
-            table: barbarianRages,
+            table:
+                barbarianRages,
 
             resources,
 
-            restore: "long",
+            restore:
+                "long",
 
-            source: "Barbarian",
+            source:
+                "Barbarian",
 
-            color: "#d44949"
+            color:
+                "#d44949"
 
         })
 
     ],
 
-    //--------------------------------
-    // Bard
-    //--------------------------------
 
     bard: (
-
         level,
-
         resources
-
     ) => [
 
         createSpellResource(
@@ -108,36 +104,36 @@ export const resourceRegistry: Record<
 
         createResource({
 
-            id: "bardicInspiration",
+            id:
+                "bardicInspiration",
 
-            label: "Bardic Inspiration",
+            label:
+                "Bardic Inspiration",
 
             level,
 
-            table: bardicInspiration,
+            table:
+                bardicInspiration,
 
             resources,
 
-            restore: "long",
+            restore:
+                "long",
 
-            source: "Bard",
+            source:
+                "Bard",
 
-            color: "#ff88cc"
+            color:
+                "#ff88cc"
 
         })
 
     ],
 
-    //--------------------------------
-    // Cleric
-    //--------------------------------
 
     cleric: (
-
         level,
-
         resources
-
     ) => [
 
         createSpellResource(
@@ -154,36 +150,36 @@ export const resourceRegistry: Record<
 
         createResource({
 
-            id: "channelDivinity",
+            id:
+                "channelDivinity",
 
-            label: "Channel Divinity",
+            label:
+                "Channel Divinity",
 
             level,
 
-            table: channelDivinity,
+            table:
+                channelDivinity,
 
             resources,
 
-            restore: "short",
+            restore:
+                "short",
 
-            source: "Cleric",
+            source:
+                "Cleric",
 
-            color: "#ffd85a"
+            color:
+                "#ffd85a"
 
         })
 
     ],
 
-    //--------------------------------
-    // Druid
-    //--------------------------------
 
     druid: (
-
         level,
-
         resources
-
     ) => [
 
         createSpellResource(
@@ -200,144 +196,156 @@ export const resourceRegistry: Record<
 
         createResource({
 
-            id: "wildShape",
+            id:
+                "wildShape",
 
-            label: "Wild Shape",
+            label:
+                "Wild Shape",
 
             level,
 
-            table: wildShape,
+            table:
+                wildShape,
 
             resources,
 
-            restore: "short",
+            restore:
+                "short",
 
-            source: "Druid",
+            source:
+                "Druid",
 
-            color: "#55bb55"
+            color:
+                "#55bb55"
 
         })
 
     ],
 
-    //--------------------------------
-    // Fighter
-    //--------------------------------
 
     fighter: (
-
         level,
-
         resources
-
     ) => [
 
         createResource({
 
-            id: "secondWind",
+            id:
+                "secondWind",
 
-            label: "Second Wind",
+            label:
+                "Second Wind",
 
             level,
 
-            table: secondWind,
+            table:
+                secondWind,
 
             resources,
 
-            restore: "short",
+            restore:
+                "short",
 
-            source: "Fighter",
+            source:
+                "Fighter",
 
-            color: "#66c2ff"
+            color:
+                "#66c2ff"
 
         }),
 
         createResource({
 
-            id: "actionSurge",
+            id:
+                "actionSurge",
 
-            label: "Action Surge",
+            label:
+                "Action Surge",
 
             level,
 
-            table: actionSurge,
+            table:
+                actionSurge,
 
             resources,
 
-            restore: "short",
+            restore:
+                "short",
 
-            source: "Fighter",
+            source:
+                "Fighter",
 
-            color: "#ffaa44"
+            color:
+                "#ffaa44"
 
         }),
 
         createResource({
 
-            id: "indomitable",
+            id:
+                "indomitable",
 
-            label: "Indomitable",
+            label:
+                "Indomitable",
 
             level,
 
-            table: indomitable,
+            table:
+                indomitable,
 
             resources,
 
-            restore: "long",
+            restore:
+                "long",
 
-            source: "Fighter",
+            source:
+                "Fighter",
 
-            color: "#ccccff"
+            color:
+                "#ccccff"
 
         })
 
     ],
 
-    //--------------------------------
-    // Monk
-    //--------------------------------
 
     monk: (
-
         level,
-
         resources
-
     ) => [
 
         createResource({
 
-            id: "ki",
+            id:
+                "ki",
 
-            label: "Ki",
+            label:
+                "Ki",
 
             level,
 
-            table: monkKi,
+            table:
+                monkKi,
 
             resources,
 
-            restore: "short",
+            restore:
+                "short",
 
-            source: "Monk",
+            source:
+                "Monk",
 
-            color: "#4aa3ff"
+            color:
+                "#4aa3ff"
 
         })
 
     ],
 
-    //--------------------------------
-    // Paladin
-    //--------------------------------
 
     paladin: (
-
         level,
-
         resources
-
     ) => [
 
         createSpellResource(
@@ -354,36 +362,36 @@ export const resourceRegistry: Record<
 
         createResource({
 
-            id: "channelDivinity",
+            id:
+                "channelDivinity",
 
-            label: "Channel Divinity",
+            label:
+                "Channel Divinity",
 
             level,
 
-            table: channelDivinity,
+            table:
+                channelDivinity,
 
             resources,
 
-            restore: "short",
+            restore:
+                "short",
 
-            source: "Paladin",
+            source:
+                "Paladin",
 
-            color: "#ffe066"
+            color:
+                "#ffe066"
 
         })
 
     ],
 
-    //--------------------------------
-    // Ranger
-    //--------------------------------
 
     ranger: (
-
         level,
-
         resources
-
     ) => [
 
         createSpellResource(
@@ -400,16 +408,10 @@ export const resourceRegistry: Record<
 
     ],
 
-    //--------------------------------
-    // Sorcerer
-    //--------------------------------
 
     sorcerer: (
-
         level,
-
         resources
-
     ) => [
 
         createSpellResource(
@@ -426,36 +428,36 @@ export const resourceRegistry: Record<
 
         createResource({
 
-            id: "sorceryPoints",
+            id:
+                "sorceryPoints",
 
-            label: "Sorcery Points",
+            label:
+                "Sorcery Points",
 
             level,
 
-            table: sorceryPoints,
+            table:
+                sorceryPoints,
 
             resources,
 
-            restore: "long",
+            restore:
+                "long",
 
-            source: "Sorcerer",
+            source:
+                "Sorcerer",
 
-            color: "#bb77ff"
+            color:
+                "#bb77ff"
 
         })
 
     ],
 
-    //--------------------------------
-    // Warlock
-    //--------------------------------
 
     warlock: (
-
         level,
-
         resources
-
     ) => [
 
         createSpellResource(
@@ -472,16 +474,10 @@ export const resourceRegistry: Record<
 
     ],
 
-    //--------------------------------
-    // Wizard
-    //--------------------------------
 
     wizard: (
-
         level,
-
         resources
-
     ) => [
 
         createSpellResource(
@@ -498,16 +494,10 @@ export const resourceRegistry: Record<
 
     ],
 
-    //--------------------------------
-    // Artificer
-    //--------------------------------
 
     artificer: (
-
         level,
-
         resources
-
     ) => [
 
         createSpellResource(
@@ -524,16 +514,10 @@ export const resourceRegistry: Record<
 
     ],
 
-    //--------------------------------
-    // Bender
-    //--------------------------------
 
     bender: (
-
         level,
-
         resources
-
     ) => [
 
         createSpellResource(
@@ -550,16 +534,10 @@ export const resourceRegistry: Record<
 
     ],
 
-    //--------------------------------
-    // Tamer
-    //--------------------------------
 
     tamer: (
-
         level,
-
         resources
-
     ) => [
 
         createSpellResource(

@@ -1,171 +1,90 @@
-import type { VaultItem } from "./context/ArchivistContext";
+import type { VaultItem } from "../context/ArchivistContext";
 
+import {
+
+    byName,
+
+    byFullName,
+
+} from "./ArchivistIndex";
 
 export function findThread(
-  vaultIndex: VaultItem[],
-  name: string
+
+    _vault: VaultItem[],
+
+    name: string
+
 ): VaultItem | undefined {
 
-  console.log(
-    "🔎 The Archivist searches for:",
-    name
-  );
+    console.log(
 
+        "🔎 The Archivist searches for:",
 
-  const query =
-    name
-      .trim()
-      .replace(/\\/g, "/")
-      .toLowerCase();
+        name
 
+    );
 
-  const hasExtension =
-    /\.[^/.]+$/.test(query);
+    const query =
+        name
+            .trim()
+            .toLowerCase();
 
+    //--------------------------------------------------
+    // Explicit filename
+    //--------------------------------------------------
 
-  // ===============================
-  // Exact artifact search
-  // ===============================
+    if (
+        /\.[^/.]+$/.test(query)
+    ) {
 
-  if (hasExtension) {
+        const exact =
+            byFullName.get(query);
 
-    const exact =
-      vaultIndex.find(item =>
-        item.type === "file" &&
-        item.name.toLowerCase() === query
-      );
+        if (exact) {
 
+            console.log(
 
-    if (exact) {
+                "✨ Exact artifact:",
 
-      console.log(
-        "✨ The Archivist found exact artifact:",
-        exact.path
-      );
+                exact.path
 
-      return exact;
+            );
+
+            return exact;
+
+        }
 
     }
 
-  }
+    //--------------------------------------------------
+    // Wiki page
+    //--------------------------------------------------
 
+    const page =
+        byName.get(query);
 
-  // ===============================
-  // Prefer Markdown pages
-  // ===============================
+    if (page) {
 
-  const page =
-    vaultIndex.find(item => {
+        console.log(
 
-      if (item.type !== "file") {
+            "📖 Page:",
 
-        return false;
+            page.path
 
-      }
+        );
 
+        return page;
 
-      const baseName =
-        item.name
-          .replace(/\.[^/.]+$/, "")
-          .toLowerCase();
+    }
 
+    console.warn(
 
-      return (
-        baseName === query &&
-        item.name
-          .toLowerCase()
-          .endsWith(".md")
-      );
+        "🌑 Nothing found:",
 
-    });
+        name
 
-
-  if (page) {
-
-    console.log(
-      "📖 The Archivist found a page:",
-      page.path
     );
 
-    return page;
-
-  }
-
-
-  // ===============================
-  // Other artifacts
-  // ===============================
-
-  const artifact =
-    vaultIndex.find(item => {
-
-      if (item.type !== "file") {
-
-        return false;
-
-      }
-
-
-      const baseName =
-        item.name
-          .replace(/\.[^/.]+$/, "")
-          .toLowerCase();
-
-
-      return baseName === query;
-
-    });
-
-
-  if (artifact) {
-
-    console.log(
-      "🖼️ The Archivist found an artifact:",
-      artifact.path
-    );
-
-    return artifact;
-
-  }
-
-
-  // ===============================
-  // Path links
-  // ===============================
-
-  const pathMatch =
-    vaultIndex.find(item => {
-
-      const path =
-        item.path
-          .replace(/\\/g, "/")
-          .replace(/\.[^/.]+$/, "")
-          .toLowerCase();
-
-
-      return path.endsWith(query);
-
-    });
-
-
-  if (pathMatch) {
-
-    console.log(
-      "🧭 The Archivist followed a path:",
-      pathMatch.path
-    );
-
-    return pathMatch;
-
-  }
-
-
-  console.warn(
-    "🌑 No star matches the thread:",
-    name
-  );
-
-
-  return undefined;
+    return undefined;
 
 }

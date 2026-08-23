@@ -1,182 +1,240 @@
+import React from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkWeave from "../plugins/remarkWeave";
+import remarkTags from "../plugins/remarkTags";
+
 import WeaveLink from "./WeaveLink";
 import ArtifactEmbed from "./ArtifactEmbed";
+import TagRenderer from "./TagRenderer";
+
+import {
+    useArchivist,
+} from "../context/ArchivistContext";
+
+const REMARK_PLUGINS = [
+    remarkGfm,
+    remarkWeave,
+    remarkTags,
+];
+
 
 type Props = {
-  content: string;
-  followThread: (name: string) => void;
-};
+    content: string;
 
+    followThread:
+        (
+            name: string
+        ) => void;
+
+    sourcePath?: string;
+};
 
 type WeaveData = {
-  target: string;
-  display: string;
-  section: string;
-  embed: boolean;
+    target: string;
+    display: string;
+    section: string;
+    embed: boolean;
 };
 
-
 function MarkdownRenderer({
-  content,
-  followThread,
+    content,
+    followThread,
+    sourcePath,
 }: Props) {
-const cleanedContent =
-  content.replace(
-    /<[^>]+>/g,
-    ""
-  );
-  return (
+    const vault =
+        useArchivist();
 
-     <div className="markdown-content">
+    return (
+        <div
+            className="markdown-content"
+        >
+            <ReactMarkdown
+                remarkPlugins={
+                    REMARK_PLUGINS
+                }
+                components={{
+                    p({
+                        children,
+                    }) {
+                        const childArray =
+                            React.Children.toArray(
+                                children
+                            );
 
-    <ReactMarkdown
-      remarkPlugins={[
-        remarkGfm,
-        remarkWeave,
-      ]}
+                        if (
+                            childArray.length ===
+                                1 &&
+                            React.isValidElement(
+                                childArray[0]
+                            ) &&
+                            childArray[0].type ===
+                                ArtifactEmbed
+                        ) {
+                            return (
+                                <>
+                                    {children}
+                                </>
+                            );
+                        }
 
-      components={{
+                        return (
+                            <p>
+                                {children}
+                            </p>
+                        );
+                    },
 
-        a({ href, children }) {
+                    a({
+                        href,
+                        children,
+                    }) {
+                        // ==========================
+                        // Tag
+                        // ==========================
 
+                        if (
+                            href &&
+                            href.startsWith(
+                                "https://tag/"
+                            )
+                        ) {
+                            const raw =
+                                decodeURIComponent(
+                                    href.replace(
+                                        "https://tag/",
+                                        ""
+                                    )
+                                );
 
-          // ==========================
-          // The Weave
-          // ==========================
+                            return (
+                                <TagRenderer
+                                    raw={raw}
+                                    vault={vault}
+                                    followThread={
+                                        followThread
+                                    }
+                                    sourcePath={
+                                        sourcePath
+                                    }
+                                />
+                            );
+                        }
 
-          if (
-            href &&
-            href.startsWith(
-              "https://weave/"
-            )
-          ) {
+                        // ==========================
+                        // The Weave
+                        // ==========================
 
+                        if (
+                            href &&
+                            href.startsWith(
+                                "https://weave/"
+                            )
+                        ) {
+                            const encoded =
+                                href.replace(
+                                    "https://weave/",
+                                    ""
+                                );
 
-            const encoded =
-              href.replace(
-                "https://weave/",
-                ""
-              );
+                            const weave:
+                                WeaveData =
+                                JSON.parse(
+                                    decodeURIComponent(
+                                        encoded
+                                    )
+                                );
 
+                            if (weave.embed) {
+                                return (
+                                    <ArtifactEmbed
+                                        target={
+                                            weave.target
+                                        }
+                                    />
+                                );
+                            }
 
-            const weave: WeaveData =
-              JSON.parse(
-                decodeURIComponent(encoded)
-              );
+                            return (
+                                <WeaveLink
+                                    text={
+                                        weave.display
+                                    }
+                                    target={
+                                        weave.target
+                                    }
+                                    onOpen={
+                                        followThread
+                                    }
+                                />
+                            );
+                        }
 
+                        // ==========================
+                        // Standard Markdown vault links
+                        // ==========================
 
-            console.log(
-              "🌌 The Reader understands:",
-              weave
-            );
+                        if (
+                            href &&
+                            href.startsWith(
+                                "./"
+                            )
+                        ) {
+                            const decoded =
+                                decodeURIComponent(
+                                    href
+                                );
 
+                            const parts =
+                                decoded.split(
+                                    "/"
+                                );
 
-  
-            // ==========================
-            // Embedded threads
-            // ==========================
+                            const target =
+                                parts[
+                                    parts.length -
+                                    1
+                                ];
 
-            
+                            return (
+                                <WeaveLink
+                                    text={
+                                        children
+                                            ?.toString() ??
+                                        target
+                                    }
+                                    target={
+                                        target
+                                    }
+                                    onOpen={
+                                        followThread
+                                    }
+                                />
+                            );
+                        }
 
-if (weave.embed) {
+                        // ==========================
+                        // Normal web links
+                        // ==========================
 
-  console.log(
-    "🖼️ The Weave summons an artifact:",
-    weave.target
-  );
-
-  return (
-    <ArtifactEmbed
-      target={weave.target}
-    />
-  );
-
-}
-           
-
-            // ==========================
-            // Normal thread
-            // ==========================
-
-            return (
-
-              <WeaveLink
-                text={weave.display}
-                target={weave.target}
-                onOpen={followThread}
-              />
-
-            );
-
-          }
-
-
-          // ==========================
-          // Normal web links
-          // ==========================
-// ==========================
-// Standard Markdown vault links
-// ==========================
-
-if (
-  href &&
-  href.startsWith("./")
-) {
-
-  const decoded =
-    decodeURIComponent(href);
-
-  const parts =
-    decoded.split("/");
-
-  const target =
-    parts[parts.length - 1];
-
-  console.log(
-    "🗺️ The Landmark points to:",
-    target
-  );
-
-  return (
-    <WeaveLink
-      text={
-        children?.toString() ?? target
-      }
-      target={target}
-      onOpen={followThread}
-    />
-  );
-
-}
-          return (
-
-            <a
-              href={href}
-              target="_blank"
-              rel="noreferrer"
+                        return (
+                            <a
+                                href={href}
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                {children}
+                            </a>
+                        );
+                    },
+                }}
             >
-
-              {children}
-
-            </a>
-
-          );
-
-        },
-
-      }}
-
-     >
-
-      {cleanedContent}
-
-    </ReactMarkdown>
-
-  </div>
-
-);
-
+                {content}
+            </ReactMarkdown>
+        </div>
+    );
 }
-export default MarkdownRenderer;
+
+export default React.memo(
+    MarkdownRenderer
+);

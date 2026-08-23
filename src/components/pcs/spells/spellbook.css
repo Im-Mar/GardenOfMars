@@ -1,0 +1,183 @@
+.pcs-spellbook {
+    display: grid;
+    gap: 12px;
+}
+
+.pcs-spell-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pcs-spell-summary > div {
+    min-width: 130px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 10px;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+}
+
+.pcs-spell-tabs,
+.pcs-spell-filters,
+.pcs-spell-prepare-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.pcs-spell-tabs button.active,
+.pcs-spell-prepare-row button.active {
+    font-weight: 700;
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+.pcs-spell-filters input {
+    flex: 1 1 240px;
+    min-width: 160px;
+}
+
+.pcs-spell-feedback {
+    padding: 9px 10px;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+    line-height: 1.4;
+}
+
+.pcs-spell-list {
+    display: grid;
+    gap: 7px;
+}
+
+.pcs-spell-row {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) minmax(240px, auto);
+    gap: 10px;
+    align-items: center;
+    padding: 8px 10px;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+}
+
+.pcs-spell-main {
+    min-width: 0;
+}
+
+.pcs-spell-name {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.pcs-spell-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin-top: 3px;
+    font-size: 0.78rem;
+    opacity: 0.72;
+}
+
+.pcs-spell-cast-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px;
+}
+
+.pcs-spell-forced-level,
+.pcs-spell-overcast-warning {
+    font-size: 0.78rem;
+}
+
+.pcs-spell-overcast-warning {
+    font-weight: 700;
+}
+
+.pcs-spell-prepare-header {
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.pcs-spell-prepare-header label,
+.pcs-spell-ability {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.pcs-spell-prepare-row {
+    grid-template-columns: minmax(180px, 1fr) auto auto;
+}
+
+.pcs-spell-wizard-note,
+.pcs-wizard-spellbook-manager {
+    margin: 8px 0;
+    padding: 8px 10px;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+}
+
+.pcs-spell-empty {
+    opacity: 0.72;
+}
+
+@media (max-width: 760px) {
+    .pcs-spell-row,
+    .pcs-spell-prepare-row {
+        grid-template-columns: 1fr;
+    }
+
+    .pcs-spell-cast-controls {
+        justify-content: flex-start;
+    }
+}
+
+.pcs-spell-rules {
+    padding: 8px 10px;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+}
+
+.pcs-spell-cost-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+    gap: 5px 10px;
+    margin: 8px 0;
+    font-size: 0.82rem;
+}
+
+
+.pcs-spell-warning {
+    display: grid;
+    gap: 0.3rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid currentColor;
+    border-radius: 0.55rem;
+    margin-bottom: 0.8rem;
+}
+
+.pcs-spell-warning span {
+    font-weight: 600;
+}
+
+.pcs-spell-warning small {
+    opacity: 0.8;
+}
+
+
+.pcs-spell-render-note {
+    margin: 0.55rem 0 0;
+    font-size: 0.8rem;
+    opacity: 0.72;
+}
